@@ -7,8 +7,10 @@ const schrift = c => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt
 const faerbe = (e, c) => { e.style.setProperty('--c', c); e.style.setProperty('--rohc', c); e.style.setProperty('--ct', schrift(c)); };
 const sek = t => t == null ? '–' : t < 60 ? t.toFixed(2).replace('.', ',') : Math.floor(t / 60) + ':' + (t % 60).toFixed(2).replace('.', ',').padStart(5, '0');
 const setz = (e, t) => { if (e.textContent !== t) e.textContent = t; }, kraftfarbe = h => h > 50 ? '#35d06a' : h > 25 ? '#ffc531' : '#e5383b';
-const s = new Spiel(() => performance.now() / 1000); let demo = false, demos = [], seite = 'garage';
-let bekannt = lies('autos', {}); s.karte = lies('karte', null); s.karteNeu = k => { if (!demo) merk('karte', k); };
+const gastCode = (location.hash.match(/^#g=(overdrive-[a-z0-9]{14})$/) || [])[1]; let ichId = lies('id', ''); if (!ichId) { ichId = Netz.zufall(16); merk('id', ichId); }
+const s = gastCode ? new Netz.GastSpiel(gastCode, ichId, lies('name', '')) : new Spiel(() => performance.now() / 1000), netz = gastCode ? null : new Netz.Gastgeber(s); if (netz) s.ego.name = lies('name', '') || 'Gastgeber';
+let demo = false, demos = [], seite = 'garage';
+let bekannt = lies('autos', {}); if (!gastCode) s.karte = lies('karte', null); s.karteNeu = k => { if (!demo) merk('karte', k); };
 
 let ton; function piep(f, d, bis) { try { ton = ton || new (window.AudioContext || window.webkitAudioContext)(); if (ton.state !== 'running') ton.resume(); const o = ton.createOscillator(), g = ton.createGain(), t = ton.currentTime; o.type = 'square'; o.frequency.value = f; if (bis) o.frequency.exponentialRampToValueAtTime(bis, t + d); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ton.destination); o.start(); o.stop(t + d); } catch {} }
 let wach = null; async function wachbleiben(an) { try { if (an && !wach) { wach = await navigator.wakeLock.request('screen'); wach.onrelease = () => { wach = null; }; } else if (!an && wach) wach.release(); } catch {} }
@@ -16,13 +18,14 @@ function zeige(n) { seite = n; for (const x of ['garage', 'setup', 'fahrt', 'end
 
 // --- Garage ---
 let stand = '';
+const fahrerName = a => gastCode ? a.wer : (s.fahrerVon(a) || {name: ''}).name;
 function garage() {
-  const z = s.autos.map(a => [a.id, a.name, a.farbe, a.modell, a.status, a.gewollt, a.akku && Math.round(a.akku / 50), a.lader, a.fehler]).join('|'); if (z === stand) return; stand = z;
-  $('keins').hidden = s.autos.length > 0; $('rennen').hidden = !s.autos.some(a => a.da);
+  const z = s.autos.map(a => [a.id, a.name, a.farbe, a.modell, a.status, a.gewollt, a.akku && Math.round(a.akku / 50), a.lader, a.fehler, fahrerName(a)]).join('|') + s.aktiv; if (z === stand) return; stand = z;
+  $('keins').hidden = s.autos.length > 0; $('rennen').hidden = !!gastCode || !s.autos.some(a => a.da);
   $('autos').replaceChildren(...s.autos.map(a => {
     const e = el('div', a.da ? 'wagen' : 'wagen fern'), n = el('button', 'nimm'), t = el('span', '', a.name), b = el('span', 'bild'), m = el('button', 'mehr', 'Ändern'); faerbe(e, a.farbe); b.innerHTML = autoBild(a.modell);
-    t.append(el('small', '', !a.da ? (a.status === 'verbindet' ? 'verbindet …' : a.fehler ? 'Keine Verbindung: ' + a.fehler : 'getrennt, wird gesucht') : a.lader ? 'steht auf dem Lader' : 'Antippen und losfahren' + (a.akku ? ', Akku ' + (a.akku / 1000).toFixed(2).replace('.', ',') + ' V' : '')));
-    n.append(t, b); n.onclick = () => { if (!a.da) { a.naechster = 0; a.gewollt = true; return; } piep(880, .04); s.waehlen(a); kippStart(); zeige('fahrt'); }; m.onclick = () => bearbeiten(a); e.append(n, m); return e; }));
+    t.append(el('small', '', !a.da ? (a.status === 'verbindet' ? 'verbindet …' : a.fehler ? 'Keine Verbindung: ' + a.fehler : 'getrennt, wird gesucht') : fahrerName(a) ? fahrerName(a) + ' fährt' : a.lader ? 'steht auf dem Lader' : gastCode && s.aktiv ? 'Rennen läuft gerade' : 'Antippen und losfahren' + (a.akku ? ', Akku ' + (a.akku / 1000).toFixed(2).replace('.', ',') + ' V' : '')));
+    n.append(t, b); if (gastCode) m.hidden = true; n.disabled = !!fahrerName(a) || (!!gastCode && (!a.da || s.aktiv)); n.onclick = () => { if (!a.da) { a.naechster = 0; a.gewollt = true; return; } piep(880, .04); s.waehlen(a); kippStart(); if (gastCode) wunsch = a.id; else zeige('fahrt'); }; m.onclick = () => bearbeiten(a); e.append(n, m); return e; }));
 }
 function anlegen(funk) {
   const a = new Auto(s, funk), b = bekannt[funk.id] || {}; a.modell = b.modell ?? null; a.farbe = b.farbe || FARBEN.find(f => !s.autos.some(x => x.farbe === f)) || FARBEN[8]; a.name = b.name || MODELLE[a.modell] || 'Neues Auto'; s.autos.push(a); return a;
@@ -35,7 +38,7 @@ $('dazu').onclick = async () => {
   let a = s.autos.find(x => x.id === g.id); if (!a) a = anlegen(new BleFunk(g)); await a.verbinden(); if (a.da && a.modell === null) bearbeiten(a);
 };
 $('demo').onclick = async () => { piep(660, .04); s.stopp(); for (const a of s.autos) a.trennen(); demo = true; demos = [1, 2, 3].map(n => new DemoFunk(n)); s.autos = []; s.karte = null; for (const [i, d] of demos.entries()) { const a = anlegen(d); a.modell = [8, 9, 15][i]; a.name = MODELLE[a.modell]; await a.verbinden(); } };
-(async () => { try { for (const g of await navigator.bluetooth.getDevices()) if (bekannt[g.id] && !demo) anlegen(new BleFunk(g)).gewollt = true; } catch {} })();
+if (!gastCode) (async () => { try { for (const g of await navigator.bluetooth.getDevices()) if (bekannt[g.id] && !demo) anlegen(new BleFunk(g)).gewollt = true; } catch {} })();
 let blatt = null;
 function bearbeiten(a) {
   blatt = a; $('blatt').hidden = false; $('blatt').scrollTop = 0; faerbe($('blatt'), a.farbe); a.senden(P.licht(14, 14, 14, true)); $('bname').value = a.name === MODELLE[a.modell] || a.name === 'Neues Auto' ? '' : a.name;
@@ -58,14 +61,14 @@ leiste('orunden', [[3, '3'], [5, '5'], [10, '10'], [20, '20']], 3, w => { runden
 
 // --- Rennen vorbereiten ---
 function setup() {
-  const da = s.autos.filter(a => a.da); if (!da.some(a => arten[a.id] === 'ich')) { const a = da.includes(s.ich) ? s.ich : da[0]; if (a && arten[a.id] === undefined) arten[a.id] = 'ich'; } for (const a of da) if (arten[a.id] === undefined) arten[a.id] = 'mittel';
-  $('dabei').replaceChildren(...da.map(a => { const e = el('div', 'dabei'), b = el('div'), w = el('select'); faerbe(e, a.farbe); b.innerHTML = autoBild(a.modell); for (const [k, t] of [['ich', 'Ich'], ['leicht', 'Computer leicht'], ['mittel', 'Computer mittel'], ['schwer', 'Computer schwer'], ['', 'Nicht dabei']]) { const o = el('option', '', t); o.value = k; w.append(o); } w.value = arten[a.id]; w.ariaLabel = 'Wer fährt ' + a.name; w.onchange = () => { if (w.value === 'ich') for (const k in arten) if (arten[k] === 'ich') arten[k] = 'mittel'; arten[a.id] = w.value; setup(); }; const n = el('b', '', a.name); if (a.lader) n.append(el('small', '', 'steht auf dem Lader')); e.append(b, n, w); return e; }));
+  const da = s.autos.filter(a => a.da), gast = a => s.gaeste.find(g => g.a === a); for (const a of da) if (gast(a)) arten[a.id] = 'gast'; else if (arten[a.id] === 'gast') delete arten[a.id]; if (!da.some(a => arten[a.id] === 'ich')) { const frei = da.filter(a => !gast(a)), a = frei.includes(s.ich) ? s.ich : frei[0]; if (a && arten[a.id] === undefined) arten[a.id] = 'ich'; } for (const a of da) if (arten[a.id] === undefined) arten[a.id] = 'mittel';
+  $('dabei').replaceChildren(...da.map(a => { const e = el('div', 'dabei'), b = el('div'), w = el('select'); faerbe(e, a.farbe); b.innerHTML = autoBild(a.modell); for (const [k, t] of [gast(a) ? ['gast', gast(a).name] : ['ich', 'Ich'], ['leicht', 'Computer leicht'], ['mittel', 'Computer mittel'], ['schwer', 'Computer schwer'], ['', 'Nicht dabei']]) { const o = el('option', '', t); o.value = k; w.append(o); } w.value = arten[a.id]; w.ariaLabel = 'Wer fährt ' + a.name; w.onchange = () => { if (w.value === 'ich') for (const k in arten) if (arten[k] === 'ich') arten[k] = 'mittel'; arten[a.id] = w.value; setup(); }; const n = el('b', '', a.name); if (a.lader) n.append(el('small', '', 'steht auf dem Lader')); e.append(b, n, w); return e; }));
   setz($('sinfo'), s.karte ? 'Strecke bekannt: ' + s.karte.length + ' Teile. Umgebaut? Dann neu einlesen.' : 'Die Strecke ist noch unbekannt. Die Autos fahren zuerst ein bis zwei Runden und lesen sie ein.'); $('neu').hidden = !s.karte; setz($('warn'), s.hinweis);
 }
 $('rennen').onclick = $('nochmal').onclick = () => { piep(660, .04); s.setzePhase(''); s.hinweis = ''; zeige('setup'); setup(); };
 const los = neu => { piep(880, .05); kippStart(); const da = {}; for (const a of s.autos) if (a.da && arten[a.id]) da[a.id] = arten[a.id]; if (s.starten(da, runden, modus, neu)) { if (!Object.values(da).includes('ich')) s.waehlen(null); zeige('fahrt'); } else setup(); };
 $('start').onclick = () => los(false); $('neu').onclick = () => los(true); $('heim').onclick = $('garage2').onclick = () => { s.setzePhase(''); s.waehlen(null); zeige('garage'); };
-$('halt').onclick = () => { gasLos(); const r = s.aktiv; s.stopp(); if (r) { zeige('setup'); setup(); } else { s.waehlen(null); zeige('garage'); } };
+$('halt').onclick = () => { gasLos(); if (gastCode) { s.waehlen(null); wunsch = null; zeige('garage'); return; } const r = s.aktiv; s.stopp(); if (r) { zeige('setup'); setup(); } else { s.waehlen(null); zeige('garage'); } };
 $('fehlt').firstChild.onclick = () => s.ohneFehlende();
 
 // --- Fahren ---
@@ -74,7 +77,7 @@ const gasVon = e => { const r = $('gas').getBoundingClientRect(); gasAuf(Math.ma
 $('gas').addEventListener('pointerdown', e => { if (finger !== null) return; finger = e.pointerId; $('gas').setPointerCapture(finger); gasVon(e); }); $('gas').addEventListener('pointermove', e => { if (e.pointerId === finger) gasVon(e); });
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('gas').addEventListener(n, e => { if (e.pointerId === finger) gasLos(); });
 function taste(b, f) { b.addEventListener('pointerdown', () => { b.classList.add('druck'); f(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => b.classList.remove('druck')); }
-taste($('li'), () => s.lenken(-1)); taste($('re'), () => s.lenken(1)); taste($('we'), () => { if (s.ich && !s.ich.rennsperre) s.ich.wenden(); }); let lf = 0; taste($('lt'), () => s.ich && s.ich.senden(P.licht(...[[14, 0, 0], [0, 14, 0], [0, 0, 14], [14, 14, 0], [14, 0, 14]][lf++ % 5], true)));
+taste($('li'), () => s.lenken(-1)); taste($('re'), () => s.lenken(1)); taste($('we'), () => { if (s.ich && !s.ich.rennsperre) s.ich.wenden(); }); let lf = 0; taste($('lt'), () => { const c = [[14, 0, 0], [0, 14, 0], [0, 0, 14], [14, 14, 0], [14, 0, 14]][lf++ % 5]; if (gastCode) s.sag('licht', c); else if (s.ich) s.ich.senden(P.licht(...c, true)); });
 for (const b of $('waffen').children) taste(b, () => s.ich && s.feuern(s.ich, b.dataset.w));
 const fl = $('flaeche'); let wf = null, wx = 0, wz = null; const tippen = e => { const r = fl.getBoundingClientRect(), i = Math.max(0, Math.min(3, Math.floor((e.clientX - r.left) / r.width * 4))); if (i !== wz) { wz = i; s.spurWahl(i); } };
 fl.addEventListener('pointerdown', e => { if (wf !== null || lenk === 'kippen') return; wf = e.pointerId; wx = e.clientX; wz = null; fl.setPointerCapture(wf); if (lenk === 'tipp') tippen(e); });
@@ -89,7 +92,7 @@ addEventListener('deviceorientation', e => {
   if (i === null) i = Math.max(0, SPUREN.indexOf(s.ich.zielSpur)); while (i < 3 && d > grenzen[i] + 3) i++; while (i > 0 && d < grenzen[i - 1] - 3) i--; if (i !== kippSpur) { kippSpur = i; s.spurWahl(i); }
 }); $('mitte').onclick = () => { null0 = kipp; };
 // Handy weggelegt oder Seite verlassen: nichts fährt unbeaufsichtigt
-const weg = () => { gasLos(); if (s.aktiv || s.autos.some(a => a.soll)) { const r = s.aktiv; s.stopp(); if (r) { zeige('setup'); setup(); } } }; document.addEventListener('visibilitychange', () => { if (document.hidden) weg(); else if (seite === 'fahrt') wachbleiben(true); }); addEventListener('pagehide', weg);
+const weg = () => { gasLos(); if (gastCode) { s.stopp(); return; } if (s.aktiv || s.autos.some(a => a.soll)) { const r = s.aktiv; s.stopp(); if (r) { zeige('setup'); setup(); } } }; document.addEventListener('visibilitychange', () => { if (document.hidden) weg(); else if (seite === 'fahrt') wachbleiben(true); }); addEventListener('pagehide', weg);
 for (const n of ['gesturestart', 'contextmenu']) document.addEventListener(n, e => e.preventDefault());
 
 // --- Karte ---
@@ -114,26 +117,41 @@ function ereignisse() {
 }
 
 // --- Bild für Bild ---
-let phase = '', lichter = 0, gruen = 0, vorher = 0;
+let gezeigt = 0, phase = '', lichter = 0, gruen = 0, vorher = 0;
 function fahrt(t, dt) {
   const a = s.ich, p = s.phase, x = s.starter.find(x => x.a === a && a), bew = s.aktiv && s.modus !== 'rennen', kampf = s.modus === 'kampf'; karte();
   if (p === 'ampel' && s.lichter > lichter) piep(440, .18); if (p === 'laufend' && phase === 'ampel') { piep(880, .7); gruen = t; } lichter = s.lichter; const g = p === 'laufend' && t - gruen < 1200; $('ampel').hidden = !(p === 'ampel' || g); $('ampel').className = g ? 'gruen' : ''; [...$('ampel').children].forEach((e, i) => { e.className = i < s.lichter ? 'an' : ''; }); phase = p;
   if (teile.length) { for (const q of s.autos) { const f = figur(q), o = q.ort, da = q.da && o.i !== null; f.g.style.display = da ? '' : 'none'; if (!da) { f.p = null; continue; } const soll = o.weg(), l = teile[mod(o.i, teile.length)].l; if (f.p === null || Math.abs(soll - f.p) > 1.5) { f.p = soll; f.s = q.zielSpur; } else f.p += o.v / l * (o.falsch ? -1 : 1) * dt, f.p += (soll - f.p) * Math.min(1, dt * 6); f.s += (q.zielSpur - f.s) * Math.min(1, dt * 5); const [X, Y, w] = ort(f.p, o.falsch ? -f.s : f.s), y = s.aktiv && s.starter.find(y => y.a === q), jt = s.jetzt(); f.g.setAttribute('transform', `translate(${X.toFixed(1)} ${Y.toFixed(1)}) rotate(${(w * 180 / Math.PI + (o.falsch ? -90 : 90)).toFixed(1)})`); f.u.style.display = y && jt < y.schildBis ? '' : 'none'; f.g.style.opacity = y && (jt < y.ausBis || y.raus !== null) ? .35 : 1; }
     $('minen').innerHTML = p === 'laufend' ? s.minen.map(m => { const [X, Y] = ort(m.weg, m.spur); return `<g transform="translate(${X} ${Y})"><path d="M0-38V38M-38 0H38M-27-27L27 27M27-27L-27 27" stroke="#f1f3f5" stroke-width="8"/><circle r="24" fill="#101214" stroke="${m.x.a.farbe}" stroke-width="10"/></g>`; }).join('') : ''; ereignisse(); }
-  const offen = ['einlesen', 'aufstellen', 'ampel'].includes(p), jt = s.jetzt(); faerbe($('fahrt'), a ? a.farbe : '#d5dae0'); setz($('aname'), a ? a.name : 'Zuschauen'); $('halt').textContent = s.aktiv ? 'Abbrechen' : 'Stopp'; for (const q of ['lenk', 'gas']) $(q).style.visibility = a ? '' : 'hidden';
+  const offen = ['einlesen', 'aufstellen', 'ampel'].includes(p), jt = s.jetzt(); faerbe($('fahrt'), a ? a.farbe : '#d5dae0'); setz($('aname'), a ? a.name : 'Zuschauen'); $('halt').textContent = gastCode ? 'Aussteigen' : s.aktiv ? 'Abbrechen' : 'Stopp'; for (const q of ['lenk', 'gas']) $(q).style.visibility = a ? '' : 'hidden';
   let h = p === 'einlesen' ? 'Strecke wird eingelesen' : p === 'aufstellen' ? (x ? x.hinweis : 'Autos fahren zum Start') : p === 'ampel' ? 'Gleich geht es los' : ''; if (!h && a) h = !a.da ? 'Keine Verbindung, suche …' : x && s.aktiv && (x.hinweis || jt < x.ausBis) ? x.hinweis || 'Getroffen! Gleich geht es weiter' : a.lader ? 'Auf dem Lader. Stell es auf die Bahn.' : a.wende ? 'wendet …' : a.blind ? 'Liest die Bahn schlecht' : a.gesperrt && s.gas ? 'Gas kurz loslassen' : 'Letzte ' + sek(x && s.aktiv ? x.letzte : a.leser.letzte); setz($('hinweis'), h);
   if (x && p === 'laufend') { const pl = s.rangliste().indexOf(x) + 1; setz($('rang'), x.fertig ? (x.raus !== null ? 'Ausgeschieden' : 'Im Ziel\nPlatz ' + pl) : kampf ? 'Platz ' + pl + ' von ' + s.starter.length : 'Platz ' + pl + '\nRunde ' + Math.max(1, x.runde) + '/' + s.runden); } else setz($('rang'), s.aktiv || !a ? '' : 'Beste\n' + sek(a.leser.beste));
   if (a) { const [b, c] = $('gastext').children; setz(b, a.soll && !a.rennsperre ? String(a.soll) : 'Gas'); setz(c, offen ? 'ab Grün' : a.soll && !a.rennsperre ? 'mm/s' : 'halten zum Fahren'); if (lenk === 'tipp' || lenk === 'kippen') fl.children[0].style.left = SPUREN.reduce((b, q, i) => Math.abs(q - a.zielSpur) < Math.abs(SPUREN[b] - a.zielSpur) ? i : b, 0) * 25 + '%'; $('we').disabled = !!a.wende || a.rennsperre; }
-  const fehlt = p === 'aufstellen' && s.starter.some(x => x.steht) && s.starter.some(x => !x.steht), w = bew && x && !fehlt && !a.ort.falsch; $('fehlt').hidden = !fehlt; $('waffen').hidden = !w; $('extra').hidden = fehlt || !!w || !a; $('kraft').hidden = !(bew && x);
+  const fehlt = p === 'aufstellen' && s.starter.some(x => x.steht) && s.starter.some(x => !x.steht), w = bew && x && !fehlt && !a.ort.falsch; $('fehlt').hidden = !fehlt || !!gastCode; $('waffen').hidden = !w; $('extra').hidden = (fehlt && !gastCode) || !!w || !a; $('kraft').hidden = !(bew && x);
   if (bew && x) { const [k, l] = $('kraft').children, i = k.firstElementChild; i.style.width = x.hp + '%'; i.style.background = kraftfarbe(x.hp); setz(l, kampf ? '♥'.repeat(Math.max(0, x.leben)) + '♡'.repeat(3 - Math.max(0, x.leben)) : String(x.hp)); for (const b of $('waffen').children) { const q = b.dataset.w; b.style.setProperty('--laden', Math.max(0, (x.bereit[q] - jt) / PAUSE[q]).toFixed(2)); b.disabled = p !== 'laufend' || jt < x.ausBis || x.fertig; } if (x.getroffen > treffer) { $('blitz').className = ''; void $('blitz').offsetWidth; $('blitz').className = 'an'; navigator.vibrate?.(120); } treffer = x.getroffen; }
-  if (p === 'ergebnis') { zeige('ende'); ergebnis(); } else if (p === '' && s.hinweis && s.starter.length && s.hinweis.startsWith('Strecke nicht')) { zeige('setup'); setup(); }
+  if (p === 'ergebnis' && gezeigt !== s.rennNr) { gezeigt = s.rennNr; zeige('ende'); ergebnis(); } else if (p === '' && s.hinweis && s.starter.length && s.hinweis.startsWith('Strecke nicht')) { zeige('setup'); setup(); }
 }
 function ergebnis() {
-  gasLos(); const l = s.rangliste(), K = s.modus === 'kampf', B = s.modus !== 'rennen', wer = x => x.art === 'ich' ? 'du' : 'Computer ' + x.art; phase = ''; setz($('sieger'), l[0] && (K || l[0].zeit !== null) ? (l[0].art === 'ich' ? 'Du gewinnst!' : l[0].a.name + ' gewinnt') : 'Rennen beendet'); setz($('t1'), K ? 'Leben' : 'Zeit'); setz($('t2'), B ? 'Abschüsse' : 'Beste Runde');
+  gasLos(); const l = s.rangliste(), K = s.modus === 'kampf', B = s.modus !== 'rennen', wer = x => x.wer && x.a === s.ich ? 'du' : x.wer || 'Computer ' + x.art; phase = ''; setz($('sieger'), l[0] && (K || l[0].zeit !== null) ? (l[0].wer && l[0].a === s.ich ? 'Du gewinnst!' : (l[0].wer || l[0].a.name) + ' gewinnt') : 'Rennen beendet'); setz($('t1'), K ? 'Leben' : 'Zeit'); setz($('t2'), B ? 'Abschüsse' : 'Beste Runde');
   $('podest').replaceChildren(...[1, 0, 2].map(i => { const x = l[i], e = el('div'); if (!x || (!K && x.zeit === null)) return e; const g = el('div'), q = el('div', 's', i + 1); faerbe(e, x.a.farbe); g.innerHTML = autoBild(x.a.modell); q.style.height = [92, 64, 46][i] + 'px'; e.append(g, el('b', '', x.a.name), el('small', '', wer(x)), q); return e; }));
   $('tab').replaceChildren(...l.map((x, i) => { const r = el('tr'); r.append(el('td', '', i + 1 + '. ' + x.a.name), el('td', '', K ? Math.max(0, x.leben) : x.zeit !== null ? sek(x.zeit) : 'nicht im Ziel'), el('td', '', B ? x.abschuesse : sek(x.beste))); return r; }));
 }
 let taktum = performance.now();
-setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - taktum) / 1000); taktum = n; if (demo) for (let r = dt; r > 0; r -= .02) for (const d of demos) d.schritt(Math.min(r, .02)); s.takt(); if (seite === 'garage') garage(); }, 40);
+setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - taktum) / 1000); taktum = n; if (demo) for (let r = dt; r > 0; r -= .02) for (const d of demos) d.schritt(Math.min(r, .02)); s.takt(); if (netz) netz.takt(); mehrspieler(); if (seite === 'garage') garage(); }, 40);
 function bild(t) { const dt = Math.min(.1, (t - vorher) / 1000); vorher = t; requestAnimationFrame(bild); if (seite === 'fahrt') fahrt(t, dt); }
-if (!navigator.bluetooth) { $('ohne').hidden = false; $('dazu').hidden = true; $('keins').hidden = true; } zeige('garage'); requestAnimationFrame(bild);
+// --- Weitere Handys ---
+let wunsch = null, gstand = '';
+$('name').value = lies('name', ''); $('name').onchange = () => { const n = $('name').value.trim(); merk('name', n); if (gastCode) { s.name = n; s.sag('name', n); } else s.ego.name = n || 'Gastgeber'; };
+if (netz) $('dazuhandy').onclick = () => {
+  piep(660, .04); netz.oeffnen(); const url = location.href.split('#')[0] + '#g=' + netz.code, q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize: 6, margin: 18, scalable: true}); $('einladen').hidden = false;
+  $('teilen').hidden = !navigator.share; $('teilen').onclick = () => navigator.share({title: 'Overdrive', url}).catch(() => {});
+}; $('ezu').onclick = () => { $('einladen').hidden = true; };
+function mehrspieler() {
+  if (netz) { const z = netz.fehler || (!netz.bereit ? 'Verbinde mit der Vermittlung …' : s.gaeste.length ? 'Dabei: ' + s.gaeste.map(g => g.name + (g.a ? ' (' + g.a.name + ')' : '')).join(', ') : 'Bereit. Noch kein weiteres Handy verbunden.'); setz($('estand'), z); const g = s.gaeste.map(g => g.id + g.name + (g.a && g.a.id)).join(); if (g !== gstand) { gstand = g; if (seite === 'setup') setup(); } return; }
+  $('wartet').hidden = s.offen; setz($('wtext'), s.fehler || 'Verbinde mit dem ersten Handy …'); $('keins').hidden = s.autos.length > 0;
+}
+if (gastCode) {
+  setz($('garage').querySelector('h1'), 'Wähl dein Auto'); setz($('keins'), 'Noch kein Auto verbunden. Das macht das erste Handy.'); for (const q of ['dazu', 'dazuhandy', 'demo', 'nochmal', 'tempozeile', 'vtzeile']) $(q).hidden = true; setz($('garage2'), 'Weiter');
+  $('garage2').onclick = () => zeige(s.ich ? 'fahrt' : 'garage');
+  s.neu = () => { if (seite === 'garage' && s.ich && wunsch === s.ich.id) zeige('fahrt'); else if (seite === 'fahrt' && !s.ich) { if (wunsch && !s.aktiv) { s.waehlen({id: wunsch}); } if (!wunsch || s.aktiv) zeige('garage'); } else if (seite === 'ende' && s.phase !== 'ergebnis') zeige(s.ich ? 'fahrt' : 'garage'); };
+} else if (!navigator.bluetooth) { $('ohne').hidden = false; $('dazu').hidden = true; $('keins').hidden = true; } zeige('garage'); requestAnimationFrame(bild);

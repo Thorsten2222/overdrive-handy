@@ -232,10 +232,14 @@ const STUFEN = {leicht: 0.72, mittel: 0.86, schwer: 1}, KURVE_MAX = 750, FEUERLU
 const PAUSE = {blaster: 1, mine: 4, schild: 10}, SCHADEN = {blaster: 20, mine: 35}, REICHWEITE = 1.5, AUSROLLEN = 400;
 class Spiel {
   constructor(jetzt) {
-    this.jetzt = jetzt; this.autos = []; this.ich = null; this.gas = 0; this.treibt = false; this.vmax = 700; this.funkpause = 1;
+    this.jetzt = jetzt; this.autos = []; this.ego = {name: 'Gastgeber', a: null, gas: 0, treibt: false}; this.gaeste = []; this.rennNr = 0; this.vmax = 700; this.funkpause = 1;
     this.karte = null; this.karteNeu = () => {}; this.phase = ''; this.modus = 'rennen'; this.runden = 3; this.starter = [];
     this.lichter = 0; this.los = 0; this.hinweis = ''; this.minen = []; this.ereignisse = []; this.nr = 0; this.zuletzt = null;
   }
+  // ego = dieses Handy, gaeste = weitere Handys; alle mit denselben Feldern a, gas, treibt, name
+  get ich() { return this.ego.a; } set ich(a) { this.ego.a = a; }
+  get gas() { return this.ego.gas; } set gas(v) { this.ego.gas = v; }
+  fahrerVon(a) { return [this.ego, ...this.gaeste].find(p => p.a === a) || null; }
   get aktiv() { return ['einlesen', 'aufstellen', 'ampel', 'laufend'].includes(this.phase); }
   rundeGelesen(a) {
     if (this.karte && (!a.leser.bestaetigt || this.aktiv)) return;
@@ -243,16 +247,22 @@ class Spiel {
     if (k && !(this.karte && gleicheKarte(k, this.karte))) this.setzeKarte(k);
   }
   setzeKarte(k) { this.karte = k; for (const a of this.autos) a.ort.i = null; this.karteNeu(k); }
-  stopp() { this.abbruch('Rennen abgebrochen'); for (const a of this.autos) { a.gesperrt = true; a.fahren(0); } this.treibt = false; }
-  lenken(r) { const a = this.ich; if (!a || a.wende || a.rennsperre) return; const z = r > 0 ? SPUREN.find(s => s > a.zielSpur + 1) : [...SPUREN].reverse().find(s => s < a.zielSpur - 1); if (z !== undefined) a.spur(z); }
-  spurWahl(i) { const a = this.ich, z = SPUREN[klemm(i, 0, 3)]; if (a && !a.wende && !a.rennsperre && a.zielSpur !== z) a.spur(z); }
-  waehlen(a) { if (this.ich && this.ich !== a) { this.ich.fahren(0); } this.ich = a; this.gas = 0; this.treibt = false; if (a) a.gesperrt = true; }
-  gasTakt() {
-    const a = this.ich; if (!a || !a.da) { this.treibt = false; return; }
-    if (this.gas === 0) a.gesperrt = false;
-    if (a.rennsperre) { this.treibt = false; return; }
-    if (this.gas === 0) { if (this.treibt) { this.treibt = false; a.fahren(0); } }
-    else if (!a.gesperrt && !a.wende) { const v = Math.round(MIN_TEMPO + this.gas * (this.vmax - MIN_TEMPO)); if (Math.abs(v - a.wunsch) >= 25) { this.treibt = true; a.fahren(v); } }
+  stopp() { this.abbruch('Rennen abgebrochen'); for (const a of this.autos) { a.gesperrt = true; a.fahren(0); } for (const p of [this.ego, ...this.gaeste]) p.treibt = false; }
+  lenken(r, a = this.ich) { if (!a || a.wende || a.rennsperre) return; const z = r > 0 ? SPUREN.find(s => s > a.zielSpur + 1) : [...SPUREN].reverse().find(s => s < a.zielSpur - 1); if (z !== undefined) a.spur(z); }
+  spurWahl(i, a = this.ich) { const z = SPUREN[klemm(i, 0, 3)]; if (a && !a.wende && !a.rennsperre && a.zielSpur !== z) a.spur(z); }
+  waehlen(a, p = this.ego) { if (p.a && p.a !== a) this.loslassen(p); Object.assign(p, {a, gas: 0, treibt: false}); if (a) a.gesperrt = true; }
+  // Fahrer steigt aus: Auto hält; mitten im Rennen übernimmt der Computer, damit es nicht im Weg steht
+  loslassen(p) {
+    const a = p.a, x = a && this.aktiv && this.starter.find(x => x.a === a); Object.assign(p, {a: null, gas: 0, treibt: false}); if (!a) return;
+    if (x && !STUFEN[x.art]) { x.art = 'mittel'; x.wer = ''; if (!x.fertig) x.spur = this.phase === 'laufend' ? a.zielSpur : x.spur; a.rennsperre = true; } else if (!x) a.fahren(0);
+  }
+  gasTakt() { for (const p of [this.ego, ...this.gaeste]) this.gasFuer(p); }
+  gasFuer(p) {
+    const a = p.a; if (!a || !a.da) { p.treibt = false; return; }
+    if (p.gas === 0) a.gesperrt = false;
+    if (a.rennsperre) { p.treibt = false; return; }
+    if (p.gas === 0) { if (p.treibt) { p.treibt = false; a.fahren(0); } }
+    else if (!a.gesperrt && !a.wende) { const v = Math.round(MIN_TEMPO + p.gas * (this.vmax - MIN_TEMPO)); if (Math.abs(v - a.wunsch) >= 25) { p.treibt = true; a.fahren(v); } }
   }
   takt() {
     const t = this.jetzt(), dt = Math.min(0.2, t - (this.zuletzt ?? t)); this.zuletzt = t;
@@ -262,7 +272,7 @@ class Spiel {
   // --- Rennablauf ---
   starten(arten, runden, modus, neu) {
     if (this.aktiv) return false;
-    const s = Object.entries(arten).flatMap(([id, art]) => { const a = this.autos.find(a => a.id === id); return a && a.da && (art === 'ich' || STUFEN[art]) ? [this.neuerStarter(a, art)] : []; });
+    const s = Object.entries(arten).flatMap(([id, art]) => { const a = this.autos.find(a => a.id === id); return a && a.da && (art === 'ich' || art === 'gast' || STUFEN[art]) ? [this.neuerStarter(a, art)] : []; });
     this.hinweis = !s.length ? 'Wähl mindestens ein Auto aus.' : s.length > 4 ? 'Höchstens vier Autos, eins je Spur.' : modus === 'kampf' && s.length < 2 ? 'Für einen Kampf braucht es mindestens zwei Autos.' : '';
     if (this.hinweis) return false;
     s.sort((x, y) => x.a.zielSpur - y.a.zielSpur);
@@ -270,18 +280,20 @@ class Spiel {
     for (const x of s) x.a.rennsperre = true;
     Object.assign(this, {starter: s, runden, modus, minen: [], ereignisse: [], endeUm: null, lichter: 0});
     const i = s.find(x => x.art === 'ich'); if (i) this.waehlen(i.a);
+    this.rennNr++;
+    for (const x of s) { const p = this.fahrerVon(x.a); x.wer = STUFEN[x.art] || !p ? '' : p.name; if (p) { p.gas = 0; p.treibt = false; } x.a.gesperrt = true; }
     if (neu) this.setzeKarte(null);
     this.setzePhase(this.karte ? 'aufstellen' : 'einlesen');
     if (!this.karte) for (const x of s) x.a.leser.verloren();
     return true;
   }
   neuerStarter(a, art) {
-    return {a, art, spur: 0, steht: false, seit: 0, versuche: 0, gezaehlt: false, runde: 0, linie: null, letzte: null, beste: null, zeit: null, hinweis: '', wechsel: 0,
+    return {a, art, wer: '', spur: 0, steht: false, seit: 0, versuche: 0, gezaehlt: false, runde: 0, linie: null, letzte: null, beste: null, zeit: null, hinweis: '', wechsel: 0,
       hp: 100, leben: 3, abschuesse: 0, getroffen: 0, bereit: {blaster: 0, mine: 0, schild: 0}, schildBis: 0, ausBis: 0, schutzBis: 0, bremsBis: 0, raus: null, wegVorher: null, licht: null,
       get fertig() { return this.zeit !== null || this.raus !== null; }};
   }
   setzePhase(p) { this.phase = p; this.seit = this.jetzt(); }
-  freigeben() { for (const x of this.starter) { x.a.limit = null; x.a.rennsperre = false; x.a.gesperrt = true; } this.treibt = false; }
+  freigeben() { for (const x of this.starter) { x.a.limit = null; x.a.rennsperre = false; x.a.gesperrt = true; } for (const p of [this.ego, ...this.gaeste]) p.treibt = false; }
   abbruch(grund) { if (this.aktiv) { this.hinweis = grund; for (const x of this.starter) x.a.fahren(0); this.freigeben(); this.setzePhase(''); } }
   ohneFehlende() {
     if (this.phase !== 'aufstellen' || !this.starter.some(x => x.steht)) return;
@@ -303,7 +315,7 @@ class Spiel {
     } else if (p === 'laufend') {
       for (const x of S) {
         this.zaehlen(x, t);
-        if (x.fertig || x.art !== 'ich') this.computer(x, t);
+        if (x.fertig || STUFEN[x.art]) this.computer(x, t);
         else { this.bereit(x, t); if (x.a.ort.falsch && x.a.aufBahn) x.hinweis = 'Falsche Richtung'; }
       }
       if (this.modus !== 'rennen') this.waffenTakt(t, dt);
@@ -316,7 +328,7 @@ class Spiel {
   }
   gruenesLicht(t) {
     this.lichter = 0; this.los = t;
-    for (const x of this.starter) { const o = x.a.ort; if (o.i !== null) o.zahl = o.i - this.karte.length; x.a.rennsperre = x.art !== 'ich'; x.hinweis = ''; }
+    for (const x of this.starter) { const o = x.a.ort; if (o.i !== null) o.zahl = o.i - this.karte.length; x.a.rennsperre = !!STUFEN[x.art]; x.hinweis = ''; }
     this.setzePhase('laufend');
   }
   bereit(x, t) {
@@ -362,7 +374,7 @@ class Spiel {
   computer(x, t) {
     const a = x.a, o = a.ort; if (!this.bereit(x, t) || this.richtung(x)) return;
     if (o.i === null) { this.tempo(a, MIN_TEMPO); return; }
-    const k = this.karte, hier = k[o.i], bald = o.f > 0.4 ? k[(o.i + 1) % k.length] : hier, [gerade, kurve] = x.fertig ? [AUSROLLEN, AUSROLLEN] : [this.vmax, Math.min(this.vmax, KURVE_MAX)].map(v => Math.max(MIN_TEMPO, Math.round(v * STUFEN[x.art])));
+    const k = this.karte, hier = k[o.i], bald = o.f > 0.4 ? k[(o.i + 1) % k.length] : hier, [gerade, kurve] = x.fertig ? [AUSROLLEN, AUSROLLEN] : [this.vmax, Math.min(this.vmax, KURVE_MAX)].map(v => Math.max(MIN_TEMPO, Math.round(v * STUFEN[x.art] || STUFEN.mittel)));
     let v = bald.form === 'gerade' ? gerade : kurve;
     const kampf = this.modus === 'kampf' && !x.fertig;
     if (kampf) { if (t > (x.launeBis || 0)) { x.launeBis = t + 4; x.laune = 0.88 + Math.random() * 0.24; } v = klemm(Math.round(v * x.laune / 25) * 25, MIN_TEMPO, Math.max(MIN_TEMPO, this.vmax)); }
@@ -435,7 +447,7 @@ class Spiel {
           const p = this.abstand(vor, m.weg), q = this.abstand(weg, m.weg);
           if (p * q <= 0 && p !== 0 && Math.abs(p) < 1 && Math.abs(q) < 1) { this.minen = this.minen.filter(z => z !== m); this.melde('knall', m.x, x, {weg: m.weg, spur: m.spur}); this.treffer(x, 'mine', m.x, t); break; }
         }
-        if (x.art !== 'ich' && t >= x.ausBis) {
+        if (STUFEN[x.art] && t >= x.ausBis) {
           const lust = () => Math.random() < FEUERLUST[x.art] * dt;
           if (lust() && this.ziel(x)) this.feuern(a, 'blaster');
           if (t >= x.bereit.mine && lust() && this.starter.some(y => { const d = y !== x && this.spielt(y) ? this.abstand(weg, y.a.ort.weg()) : 0; return d < -0.3 && d > -1.5; })) this.feuern(a, 'mine');
