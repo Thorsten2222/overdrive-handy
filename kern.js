@@ -92,6 +92,11 @@ function gleicheKarte(a, b) {
   const r = [...b].reverse().map(t => ({id: t.id, form: um[t.form] || t.form}));
   return a.length === b.length && [s(b), s(r)].some(x => x.some((_, k) => [...x.slice(k), ...x.slice(0, k)].join() === A));
 }
+// Kennung einer Strecke für die Bestzeiten, in beiden Fahrtrichtungen gleich (am PC ebenso gebildet)
+function schluessel(k) {
+  const um = {rechts: 'links', links: 'rechts'}, s = x => x.map(t => t.id + t.form[0]).join('-');
+  return [s(k), s([...k].reverse().map(t => ({id: t.id, form: um[t.form] || t.form})))].sort()[0];
+}
 // Lage auf der Karte: Teile aus dem Bahncode, dazwischen aus Tempo und Zeit geschätzt
 class Ortung {
   constructor() { this.zahl = 0; this.falsch = false; this.wechsel = 0; this.t = null; this.verloren(); }
@@ -233,7 +238,7 @@ const PAUSE = {blaster: 1, mine: 4, schild: 10}, SCHADEN = {blaster: 20, mine: 3
 class Spiel {
   constructor(jetzt) {
     this.jetzt = jetzt; this.autos = []; this.ego = {name: 'Gastgeber', a: null, gas: 0, treibt: false}; this.gaeste = []; this.rennNr = 0; this.vmax = 700; this.funkpause = 1;
-    this.karte = null; this.karteNeu = () => {}; this.phase = ''; this.modus = 'rennen'; this.runden = 3; this.starter = [];
+    this.karte = null; this.karteNeu = () => {}; this.zeiten = {}; this.zeitenNeu = () => {}; this.rekord = null; this.phase = ''; this.modus = 'rennen'; this.runden = 3; this.starter = [];
     this.lichter = 0; this.los = 0; this.hinweis = ''; this.minen = []; this.ereignisse = []; this.nr = 0; this.zuletzt = null;
   }
   // ego = dieses Handy, gaeste = weitere Handys; alle mit denselben Feldern a, gas, treibt, name
@@ -241,7 +246,17 @@ class Spiel {
   get gas() { return this.ego.gas; } set gas(v) { this.ego.gas = v; }
   fahrerVon(a) { return [this.ego, ...this.gaeste].find(p => p.a === a) || null; }
   get aktiv() { return ['einlesen', 'aufstellen', 'ampel', 'laufend'].includes(this.phase); }
+  // Schnellste Runde je Fahrer und Auto, zehn je Strecke. Computer zählen nicht.
+  zeitGefahren(a, zeit) {
+    const p = this.fahrerVon(a), k = this.karte; if (!k || !p || a.rennsperre || !(zeit > k.reduce((n, t) => n + t.laenge, 0) * 0.85 / 1300)) return;
+    const s = schluessel(k), l = this.zeiten[s] || [], alt = l.find(q => q.name === p.name && q.auto === a.name); if (alt && alt.zeit <= zeit) return;
+    const neu = {name: p.name, auto: a.name, farbe: a.farbe, zeit: Math.round(zeit * 100) / 100, tempo: this.vmax, tag: new Date().toISOString().slice(0, 10)};
+    const liste = [...l.filter(q => q !== alt), neu].sort((x, y) => x.zeit - y.zeit).slice(0, 10), platz = liste.indexOf(neu) + 1; if (!platz) return;
+    this.zeiten = {...this.zeiten, [s]: liste}; this.rekord = {a, zeit: neu.zeit, platz, bis: this.jetzt() + 4}; this.zeitenNeu();
+  }
+  bestenliste() { return this.karte ? this.zeiten[schluessel(this.karte)] || [] : []; }
   rundeGelesen(a) {
+    if (this.karte) { const k = karteAusRunde(a.leser.fertig); if (k && gleicheKarte(k, this.karte)) this.zeitGefahren(a, a.leser.letzte); }
     if (this.karte && (!a.leser.bestaetigt || this.aktiv)) return;
     const k = karteAusRunde(a.leser.fertig);
     if (k && !(this.karte && gleicheKarte(k, this.karte))) this.setzeKarte(k);
@@ -364,7 +379,7 @@ class Spiel {
   zaehlen(x, t) {
     const o = x.a.ort; if (o.i === null || x.fertig) return;
     const r = Math.floor(o.zahl / this.karte.length) + 1; if (r <= x.runde) return;
-    if (x.runde && x.linie !== null) { x.letzte = (o.wechsel - x.linie) / (r - x.runde); x.beste = Math.min(x.beste ?? 1e9, x.letzte); }
+    if (x.runde && x.linie !== null) { x.letzte = (o.wechsel - x.linie) / (r - x.runde); x.beste = Math.min(x.beste ?? 1e9, x.letzte); if (r - x.runde === 1 && o.sauber) this.zeitGefahren(x.a, x.letzte); }
     x.runde = r; x.linie = o.wechsel;
     if (r > this.runden && this.modus !== 'kampf') {
       x.runde = this.runden; x.zeit = o.wechsel - this.los; x.spur = x.a.zielSpur; x.a.rennsperre = true; x.a.limit = null;
@@ -500,6 +515,6 @@ class DemoFunk {
     if (this.s >= l) { const b = new Uint8Array(19); b[0] = 18; b[1] = 0x29; b[17] = l / 10 + 3 * d; b[18] = l / 10 - 3 * d; this.i = mod(this.i + this.r, 9); this.s -= l; this.n = 0; this.daten(b); }
   }
 }
-const K = {DIENST, MODELLE, SPUREN, RADIUS, PAUSE, P, Leser, Ortung, Auto, Spiel, BleFunk, DemoFunk, BAHN, karteAusRunde, gleicheKarte, mod};
+const K = {DIENST, MODELLE, SPUREN, RADIUS, PAUSE, P, Leser, Ortung, Auto, Spiel, BleFunk, DemoFunk, BAHN, karteAusRunde, gleicheKarte, schluessel, mod};
 if (typeof module !== 'undefined') module.exports = K; else window.Kern = K;
 })();

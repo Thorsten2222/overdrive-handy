@@ -50,13 +50,13 @@ class Gastgeber {
     const z = this.zustand(t);
     for (const g of s.gaeste) {
       if (!g.v.open || (g.v.dataChannel && g.v.dataChannel.bufferedAmount > 60000)) continue;  // hängende Leitung nicht vollstopfen
-      const neu = g.karte !== s.karte; g.karte = s.karte;
-      try { g.v.send({...z, ich: g.a ? g.a.id : null, ...(neu ? {karte: s.karte} : {})}); } catch {}
+      const neu = g.karte !== s.karte, zn = neu || g.zeiten !== s.zeiten; g.karte = s.karte; g.zeiten = s.zeiten;
+      try { g.v.send({...z, ich: g.a ? g.a.id : null, ...(neu ? {karte: s.karte} : {}), ...(zn ? {zeiten: s.bestenliste()} : {})}); } catch {}
     }
   }
   zustand(t) {
     const s = this.s, r = x => Math.round(x * 1000) / 1000;
-    return {t: r(t), phase: s.phase, modus: s.modus, runden: s.runden, lichter: s.lichter, los: r(s.los), hinweis: s.hinweis, vmax: s.vmax, rennNr: s.rennNr,
+    return {t: r(t), phase: s.phase, modus: s.modus, runden: s.runden, lichter: s.lichter, los: r(s.los), hinweis: s.hinweis, vmax: s.vmax, rennNr: s.rennNr, rekord: s.rekord && t < s.rekord.bis ? {a: s.rekord.a.id, zeit: s.rekord.zeit, platz: s.rekord.platz, bis: s.rekord.bis} : null,
       autos: s.autos.map(a => { const f = s.fahrerVon(a); return {id: a.id, name: a.name, farbe: a.farbe, modell: a.modell, da: a.da, lader: a.lader, akku: a.akku, wende: !!a.wende, blind: a.blind, gesperrt: a.gesperrt, sperre: a.rennsperre, soll: a.soll, spur: a.zielSpur, bahn: a.aufBahn, wer: f ? f.name : '', o: [a.ort.i, a.ort.zahl, r(a.ort.f), Math.round(a.ort.v), a.ort.falsch], l: [a.leser.letzte, a.leser.beste]}; }),
       starter: s.starter.map(x => ({id: x.a.id, art: x.art, wer: x.wer, steht: x.steht, runde: x.runde, letzte: x.letzte, beste: x.beste, zeit: x.zeit, hinweis: x.hinweis, hp: x.hp, leben: x.leben, abschuesse: x.abschuesse, getroffen: x.getroffen, bereit: x.bereit, schildBis: x.schildBis, ausBis: x.ausBis, raus: x.raus})),
       minen: s.minen.map(m => [r(m.weg), m.spur, m.x.a.id]), ereignisse: s.ereignisse.map(e => ({nr: e.nr, art: e.art, x: e.x.a.id, ziel: e.ziel ? e.ziel.a.id : null, weg: e.weg, spur: e.spur}))};
@@ -84,6 +84,7 @@ class GastSpiel extends Spiel {
     clearTimeout(this.uhr); this.uhr = setTimeout(() => { if (!this.offen) this.verbinden(); }, 12000);
   }
   nochmal() { clearTimeout(this.uhr); this.uhr = setTimeout(() => this.verbinden(), 2500); }
+  bestenliste() { return this.liste || []; }
   sag(w, x) { if (this.offen && this.v.open) this.v.send({w, x}); }
   zustand(d) {
     const jetzt = performance.now() / 1000, sprung = zahl(d.t) - jetzt; this.empfangen = jetzt;
@@ -100,6 +101,8 @@ class GastSpiel extends Spiel {
     const wer = i => starter.find(x => x.a.id === i);
     Object.assign(this, {starter, phase: text(d.phase, 12), modus: text(d.modus, 8), runden: zahl(d.runden, 3), lichter: zahl(d.lichter), los: zahl(d.los), hinweis: text(d.hinweis, 200), vmax: zahl(d.vmax, 700), rennNr: zahl(d.rennNr),
       minen: d.minen.slice(0, 20).flatMap(([weg, spur, i]) => wer(i) ? [{weg: zahl(weg), spur: zahl(spur), x: wer(i)}] : []), ereignisse: d.ereignisse.flatMap(e => wer(e.x) ? [{nr: zahl(e.nr), art: text(e.art, 8), x: wer(e.x), ziel: wer(e.ziel), weg: zahl(e.weg), spur: zahl(e.spur)}] : [])});
+    if (Array.isArray(d.zeiten)) this.liste = d.zeiten.slice(0, 10).map(q => ({name: text(q.name, 16), auto: text(q.auto, 30), farbe: farbe(q.farbe), zeit: zahl(q.zeit), tempo: zahl(q.tempo), tag: text(q.tag, 10)}));
+    this.rekord = d.rekord ? {a: auto(d.rekord.a), zeit: zahl(d.rekord.zeit), platz: zahl(d.rekord.platz), bis: zahl(d.rekord.bis)} : null;
     this.ego.a = d.ich ? auto(d.ich) || null : null; this.neu();
   }
   takt() {

@@ -10,7 +10,7 @@ const setz = (e, t) => { if (e.textContent !== t) e.textContent = t; }, kraftfar
 const gastCode = (location.hash.match(/^#g=(overdrive-[a-z0-9]{14})$/) || [])[1]; let ichId = lies('id', ''); if (!ichId) { ichId = Netz.zufall(16); merk('id', ichId); }
 const s = gastCode ? new Netz.GastSpiel(gastCode, ichId, lies('name', '')) : new Spiel(() => performance.now() / 1000), netz = gastCode ? null : new Netz.Gastgeber(s); if (netz) s.ego.name = lies('name', '') || 'Gastgeber';
 let demo = false, demos = [], seite = 'garage';
-let bekannt = lies('autos', {}); if (!gastCode) s.karte = lies('karte', null); s.karteNeu = k => { if (!demo) merk('karte', k); };
+let bekannt = lies('autos', {}); if (!gastCode) s.karte = lies('karte', null); if (!gastCode) { s.zeiten = lies('zeiten', {}); s.zeitenNeu = () => { if (!demo) merk('zeiten', s.zeiten); }; } s.karteNeu = k => { if (!demo) merk('karte', k); };
 
 let ton; function piep(f, d, bis) { try { ton = ton || new (window.AudioContext || window.webkitAudioContext)(); if (ton.state !== 'running') ton.resume(); const o = ton.createOscillator(), g = ton.createGain(), t = ton.currentTime; o.type = 'square'; o.frequency.value = f; if (bis) o.frequency.exponentialRampToValueAtTime(bis, t + d); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ton.destination); o.start(); o.stop(t + d); } catch {} }
 let wach = null; async function wachbleiben(an) { try { if (an && !wach) { wach = await navigator.wakeLock.request('screen'); wach.onrelease = () => { wach = null; }; } else if (!an && wach) wach.release(); } catch {} }
@@ -34,10 +34,10 @@ const sichern = a => { if (!demo) { bekannt[a.id] = {modell: a.modell, farbe: a.
 $('dazu').onclick = async () => {
   piep(660, .04); $('gwarn').textContent = '';
   let g; try { g = await navigator.bluetooth.requestDevice({filters: [{services: [DIENST]}]}); } catch (e) { if (e.name !== 'NotFoundError') $('gwarn').textContent = 'Suche fehlgeschlagen: ' + e.message; return; }
-  if (demo) { for (const a of s.autos) a.trennen(); s.autos = []; demos = []; demo = false; s.karte = lies('karte', null); }
+  if (demo) { for (const a of s.autos) a.trennen(); s.autos = []; demos = []; demo = false; s.karte = lies('karte', null); s.zeiten = lies('zeiten', {}); }
   let a = s.autos.find(x => x.id === g.id); if (!a) a = anlegen(new BleFunk(g)); await a.verbinden(); if (a.da && a.modell === null) bearbeiten(a);
 };
-$('demo').onclick = async () => { piep(660, .04); s.stopp(); for (const a of s.autos) a.trennen(); demo = true; demos = [1, 2, 3].map(n => new DemoFunk(n)); s.autos = []; s.karte = null; for (const [i, d] of demos.entries()) { const a = anlegen(d); a.modell = [8, 9, 15][i]; a.name = MODELLE[a.modell]; await a.verbinden(); } };
+$('demo').onclick = async () => { piep(660, .04); s.stopp(); for (const a of s.autos) a.trennen(); demo = true; demos = [1, 2, 3].map(n => new DemoFunk(n)); s.autos = []; s.karte = null; s.zeiten = {}; for (const [i, d] of demos.entries()) { const a = anlegen(d); a.modell = [8, 9, 15][i]; a.name = MODELLE[a.modell]; await a.verbinden(); } };
 if (!gastCode) (async () => { try { for (const g of await navigator.bluetooth.getDevices()) if (bekannt[g.id] && !demo) anlegen(new BleFunk(g)).gewollt = true; } catch {} })();
 let blatt = null;
 function bearbeiten(a) {
@@ -48,6 +48,15 @@ function bearbeiten(a) {
 }
 function blattZu() { const a = blatt; blatt = null; a.name = $('bname').value.trim() || MODELLE[a.modell] || 'Neues Auto'; const f = [1, 3, 5].map(i => Math.round(parseInt(a.farbe.slice(i, i + 2), 16) / 255 * 14)); a.senden(P.licht(...f)); sichern(a); $('blatt').hidden = true; figuren.clear(); kstand = ''; stand = ''; }
 $('bok').onclick = blattZu; $('bweg').onclick = () => { const a = blatt; blattZu(); a.trennen(); s.autos = s.autos.filter(x => x !== a); if (s.ich === a) s.ich = null; };
+
+// --- Bestzeiten ---
+function zeitentafel() {
+  const l = s.bestenliste(); setz($('zinfo'), !s.karte ? 'Die Strecke ist noch unbekannt. Fahr ein bis zwei Runden, dann zählen die Zeiten.' : l.length ? 'Schnellste Runde je Fahrer und Auto auf dieser Strecke (' + s.karte.length + ' Teile).' : 'Auf dieser Strecke gibt es noch keine Zeit.');
+  $('ztab').hidden = !l.length; $('zleer').hidden = !l.length || !!gastCode; $('zleer').textContent = 'Zeiten dieser Strecke löschen'; sicher = false;
+  $('zliste').replaceChildren(...l.map((q, i) => { const r = el('tr'), a = el('td', '', i + 1 + '. ' + q.name), f = el('i', 'punkt'), z = el('small'); f.style.background = q.farbe; z.append(f, q.auto); a.append(z); const t = el('td', '', sek(q.zeit)); t.append(el('small', '', q.tag.split('-').reverse().slice(0, 2).join('.') + '. bei ' + q.tempo)); r.append(a, t); return r; }));
+}
+let sicher = false; $('bestzeiten').onclick = $('bestzeiten2').onclick = () => { zeitentafel(); $('zeiten').hidden = false; }; $('zzu').onclick = () => { $('zeiten').hidden = true; };
+$('zleer').onclick = () => { if (!sicher) { sicher = true; $('zleer').textContent = 'Wirklich löschen? Noch einmal tippen'; return; } const k = Kern.schluessel(s.karte), {[k]: weg, ...rest} = s.zeiten; s.zeiten = rest; s.zeitenNeu(); zeitentafel(); };
 
 // --- Auswahlleisten ---
 function leiste(id, alle, start, setze) { const b = alle.map(([w, t]) => { const e = el('button', '', t); e.onclick = () => nimm(w); $(id).append(e); return [w, e]; }); const nimm = w => { if (!alle.some(x => x[0] === w)) w = alle[0][0]; for (const [x, e] of b) e.setAttribute('aria-pressed', x === w); setze(w); }; nimm(start); }
@@ -117,14 +126,14 @@ function ereignisse() {
 }
 
 // --- Bild für Bild ---
-let gezeigt = 0, phase = '', lichter = 0, gruen = 0, vorher = 0;
+let rekordTon = 0, gezeigt = 0, phase = '', lichter = 0, gruen = 0, vorher = 0;
 function fahrt(t, dt) {
   const a = s.ich, p = s.phase, x = s.starter.find(x => x.a === a && a), bew = s.aktiv && s.modus !== 'rennen', kampf = s.modus === 'kampf'; karte();
   if (p === 'ampel' && s.lichter > lichter) piep(440, .18); if (p === 'laufend' && phase === 'ampel') { piep(880, .7); gruen = t; } lichter = s.lichter; const g = p === 'laufend' && t - gruen < 1200; $('ampel').hidden = !(p === 'ampel' || g); $('ampel').className = g ? 'gruen' : ''; [...$('ampel').children].forEach((e, i) => { e.className = i < s.lichter ? 'an' : ''; }); phase = p;
   if (teile.length) { for (const q of s.autos) { const f = figur(q), o = q.ort, da = q.da && o.i !== null; f.g.style.display = da ? '' : 'none'; if (!da) { f.p = null; continue; } const soll = o.weg(), l = teile[mod(o.i, teile.length)].l; if (f.p === null || Math.abs(soll - f.p) > 1.5) { f.p = soll; f.s = q.zielSpur; } else f.p += o.v / l * (o.falsch ? -1 : 1) * dt, f.p += (soll - f.p) * Math.min(1, dt * 6); f.s += (q.zielSpur - f.s) * Math.min(1, dt * 5); const [X, Y, w] = ort(f.p, o.falsch ? -f.s : f.s), y = s.aktiv && s.starter.find(y => y.a === q), jt = s.jetzt(); f.g.setAttribute('transform', `translate(${X.toFixed(1)} ${Y.toFixed(1)}) rotate(${(w * 180 / Math.PI + (o.falsch ? -90 : 90)).toFixed(1)})`); f.u.style.display = y && jt < y.schildBis ? '' : 'none'; f.g.style.opacity = y && (jt < y.ausBis || y.raus !== null) ? .35 : 1; }
     $('minen').innerHTML = p === 'laufend' ? s.minen.map(m => { const [X, Y] = ort(m.weg, m.spur); return `<g transform="translate(${X} ${Y})"><path d="M0-38V38M-38 0H38M-27-27L27 27M27-27L-27 27" stroke="#f1f3f5" stroke-width="8"/><circle r="24" fill="#101214" stroke="${m.x.a.farbe}" stroke-width="10"/></g>`; }).join('') : ''; ereignisse(); }
   const offen = ['einlesen', 'aufstellen', 'ampel'].includes(p), jt = s.jetzt(); faerbe($('fahrt'), a ? a.farbe : '#d5dae0'); setz($('aname'), a ? a.name : 'Zuschauen'); $('halt').textContent = gastCode ? 'Aussteigen' : s.aktiv ? 'Abbrechen' : 'Stopp'; for (const q of ['lenk', 'gas']) $(q).style.visibility = a ? '' : 'hidden';
-  let h = p === 'einlesen' ? 'Strecke wird eingelesen' : p === 'aufstellen' ? (x ? x.hinweis : 'Autos fahren zum Start') : p === 'ampel' ? 'Gleich geht es los' : ''; if (!h && a) h = !a.da ? 'Keine Verbindung, suche …' : x && s.aktiv && (x.hinweis || jt < x.ausBis) ? x.hinweis || 'Getroffen! Gleich geht es weiter' : a.lader ? 'Auf dem Lader. Stell es auf die Bahn.' : a.wende ? 'wendet …' : a.blind ? 'Liest die Bahn schlecht' : a.gesperrt && s.gas ? 'Gas kurz loslassen' : 'Letzte ' + sek(x && s.aktiv ? x.letzte : a.leser.letzte); setz($('hinweis'), h);
+  let h = p === 'einlesen' ? 'Strecke wird eingelesen' : p === 'aufstellen' ? (x ? x.hinweis : 'Autos fahren zum Start') : p === 'ampel' ? 'Gleich geht es los' : ''; if (!h && a) h = !a.da ? 'Keine Verbindung, suche …' : x && s.aktiv && (x.hinweis || jt < x.ausBis) ? x.hinweis || 'Getroffen! Gleich geht es weiter' : a.lader ? 'Auf dem Lader. Stell es auf die Bahn.' : a.wende ? 'wendet …' : a.blind ? 'Liest die Bahn schlecht' : a.gesperrt && s.gas ? 'Gas kurz loslassen' : 'Letzte ' + sek(x && s.aktiv ? x.letzte : a.leser.letzte); const R = s.rekord; if (R && a && R.a === a && jt < R.bis) { h = (R.platz === 1 ? 'Bestzeit! ' : 'Dein Rekord: ') + sek(R.zeit); if (R.bis !== rekordTon) { rekordTon = R.bis; piep(880, .12); setTimeout(() => piep(1320, .3), 130); } } setz($('hinweis'), h);
   if (x && p === 'laufend') { const pl = s.rangliste().indexOf(x) + 1; setz($('rang'), x.fertig ? (x.raus !== null ? 'Ausgeschieden' : 'Im Ziel\nPlatz ' + pl) : kampf ? 'Platz ' + pl + ' von ' + s.starter.length : 'Platz ' + pl + '\nRunde ' + Math.max(1, x.runde) + '/' + s.runden); } else setz($('rang'), s.aktiv || !a ? '' : 'Beste\n' + sek(a.leser.beste));
   if (a) { const [b, c] = $('gastext').children; setz(b, a.soll && !a.rennsperre ? String(a.soll) : 'Gas'); setz(c, offen ? 'ab Grün' : a.soll && !a.rennsperre ? 'mm/s' : 'halten zum Fahren'); if (lenk === 'tipp' || lenk === 'kippen') fl.children[0].style.left = SPUREN.reduce((b, q, i) => Math.abs(q - a.zielSpur) < Math.abs(SPUREN[b] - a.zielSpur) ? i : b, 0) * 25 + '%'; $('we').disabled = !!a.wende || a.rennsperre; }
   const fehlt = p === 'aufstellen' && s.starter.some(x => x.steht) && s.starter.some(x => !x.steht), w = bew && x && !fehlt && !a.ort.falsch; $('fehlt').hidden = !fehlt || !!gastCode; $('waffen').hidden = !w; $('extra').hidden = (fehlt && !gastCode) || !!w || !a; $('kraft').hidden = !(bew && x);
