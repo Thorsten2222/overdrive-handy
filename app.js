@@ -1,0 +1,139 @@
+// Oberfläche der Handy-Fassung. Alle Regeln stehen in kern.js.
+const {Auto, Spiel, BleFunk, DemoFunk, MODELLE, SPUREN, RADIUS: R0, PAUSE, P, mod, DIENST} = Kern;
+const $ = i => document.getElementById(i), NS = 'http://www.w3.org/2000/svg', FARBEN = ['#2f8fff', '#ff5a4f', '#35c46a', '#ffc531', '#b07cff', '#ff8a2b', '#25c9d0', '#ff6fb5', '#d5dae0'];
+const lies = (k, x) => { try { const v = localStorage['od_' + k]; return v === undefined ? x : JSON.parse(v); } catch { return x; } }, merk = (k, v) => { try { localStorage['od_' + k] = JSON.stringify(v); } catch {} };
+const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x != null) e.textContent = x; return e; };
+const schrift = c => { const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b > .18 ? '#101214' : '#fff'; };
+const faerbe = (e, c) => { e.style.setProperty('--c', c); e.style.setProperty('--rohc', c); e.style.setProperty('--ct', schrift(c)); };
+const sek = t => t == null ? '–' : t < 60 ? t.toFixed(2).replace('.', ',') : Math.floor(t / 60) + ':' + (t % 60).toFixed(2).replace('.', ',').padStart(5, '0');
+const setz = (e, t) => { if (e.textContent !== t) e.textContent = t; }, kraftfarbe = h => h > 50 ? '#35d06a' : h > 25 ? '#ffc531' : '#e5383b';
+const s = new Spiel(() => performance.now() / 1000); let demo = false, demos = [], seite = 'garage';
+let bekannt = lies('autos', {}); s.karte = lies('karte', null); s.karteNeu = k => { if (!demo) merk('karte', k); };
+
+let ton; function piep(f, d, bis) { try { ton = ton || new (window.AudioContext || window.webkitAudioContext)(); if (ton.state !== 'running') ton.resume(); const o = ton.createOscillator(), g = ton.createGain(), t = ton.currentTime; o.type = 'square'; o.frequency.value = f; if (bis) o.frequency.exponentialRampToValueAtTime(bis, t + d); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ton.destination); o.start(); o.stop(t + d); } catch {} }
+let wach = null; async function wachbleiben(an) { try { if (an && !wach) { wach = await navigator.wakeLock.request('screen'); wach.onrelease = () => { wach = null; }; } else if (!an && wach) wach.release(); } catch {} }
+function zeige(n) { seite = n; for (const x of ['garage', 'setup', 'fahrt', 'ende']) $(x).hidden = x !== n; wachbleiben(n === 'fahrt'); stand = ''; }
+
+// --- Garage ---
+let stand = '';
+function garage() {
+  const z = s.autos.map(a => [a.id, a.name, a.farbe, a.modell, a.status, a.gewollt, a.akku && Math.round(a.akku / 50), a.lader, a.fehler]).join('|'); if (z === stand) return; stand = z;
+  $('keins').hidden = s.autos.length > 0; $('rennen').hidden = !s.autos.some(a => a.da);
+  $('autos').replaceChildren(...s.autos.map(a => {
+    const e = el('div', a.da ? 'wagen' : 'wagen fern'), n = el('button', 'nimm'), t = el('span', '', a.name), b = el('span', 'bild'), m = el('button', 'mehr', 'Ändern'); faerbe(e, a.farbe); b.innerHTML = autoBild(a.modell);
+    t.append(el('small', '', !a.da ? (a.status === 'verbindet' ? 'verbindet …' : a.fehler ? 'Keine Verbindung: ' + a.fehler : 'getrennt, wird gesucht') : a.lader ? 'steht auf dem Lader' : 'Antippen und losfahren' + (a.akku ? ', Akku ' + (a.akku / 1000).toFixed(2).replace('.', ',') + ' V' : '')));
+    n.append(t, b); n.onclick = () => { if (!a.da) { a.naechster = 0; a.gewollt = true; return; } piep(880, .04); s.waehlen(a); kippStart(); zeige('fahrt'); }; m.onclick = () => bearbeiten(a); e.append(n, m); return e; }));
+}
+function anlegen(funk) {
+  const a = new Auto(s, funk), b = bekannt[funk.id] || {}; a.modell = b.modell ?? null; a.farbe = b.farbe || FARBEN.find(f => !s.autos.some(x => x.farbe === f)) || FARBEN[8]; a.name = b.name || MODELLE[a.modell] || 'Neues Auto'; s.autos.push(a); return a;
+}
+const sichern = a => { if (!demo) { bekannt[a.id] = {modell: a.modell, farbe: a.farbe, name: a.name}; merk('autos', bekannt); } };
+$('dazu').onclick = async () => {
+  piep(660, .04); $('gwarn').textContent = '';
+  let g; try { g = await navigator.bluetooth.requestDevice({filters: [{services: [DIENST]}]}); } catch (e) { if (e.name !== 'NotFoundError') $('gwarn').textContent = 'Suche fehlgeschlagen: ' + e.message; return; }
+  if (demo) { for (const a of s.autos) a.trennen(); s.autos = []; demos = []; demo = false; s.karte = lies('karte', null); }
+  let a = s.autos.find(x => x.id === g.id); if (!a) a = anlegen(new BleFunk(g)); await a.verbinden(); if (a.da && a.modell === null) bearbeiten(a);
+};
+$('demo').onclick = async () => { piep(660, .04); s.stopp(); for (const a of s.autos) a.trennen(); demo = true; demos = [1, 2, 3].map(n => new DemoFunk(n)); s.autos = []; s.karte = null; for (const [i, d] of demos.entries()) { const a = anlegen(d); a.modell = [8, 9, 15][i]; a.name = MODELLE[a.modell]; await a.verbinden(); } };
+(async () => { try { for (const g of await navigator.bluetooth.getDevices()) if (bekannt[g.id] && !demo) anlegen(new BleFunk(g)).gewollt = true; } catch {} })();
+let blatt = null;
+function bearbeiten(a) {
+  blatt = a; $('blatt').hidden = false; $('blatt').scrollTop = 0; faerbe($('blatt'), a.farbe); a.senden(P.licht(14, 14, 14, true)); $('bname').value = a.name === MODELLE[a.modell] || a.name === 'Neues Auto' ? '' : a.name;
+  const auf = (k, w, liste) => liste.map(b => { b.setAttribute('aria-pressed', String(b.dataset.w) === String(w)); return b; });
+  $('modelle').replaceChildren(...auf(0, a.modell, Object.entries(MODELLE).sort((x, y) => (+x[0] < 5) - (+y[0] < 5)).map(([k, n]) => { const b = el('button'); b.dataset.w = k; b.innerHTML = autoBild(+k); b.append(n); b.onclick = () => { const alt = MODELLE[a.modell]; a.modell = +k; if (a.name === alt || a.name === 'Neues Auto') a.name = n; auf(0, k, [...$('modelle').children]); }; return b; })));
+  $('farben').replaceChildren(...auf(0, a.farbe, FARBEN.map(f => { const b = el('button'); b.dataset.w = f; b.style.background = f; b.ariaLabel = 'Farbe ' + f; b.onclick = () => { a.farbe = f; faerbe($('blatt'), f); auf(0, f, [...$('farben').children]); }; return b; })));
+}
+function blattZu() { const a = blatt; blatt = null; a.name = $('bname').value.trim() || MODELLE[a.modell] || 'Neues Auto'; const f = [1, 3, 5].map(i => Math.round(parseInt(a.farbe.slice(i, i + 2), 16) / 255 * 14)); a.senden(P.licht(...f)); sichern(a); $('blatt').hidden = true; figuren.clear(); kstand = ''; stand = ''; }
+$('bok').onclick = blattZu; $('bweg').onclick = () => { const a = blatt; blattZu(); a.trennen(); s.autos = s.autos.filter(x => x !== a); if (s.ich === a) s.ich = null; };
+
+// --- Auswahlleisten ---
+function leiste(id, alle, start, setze) { const b = alle.map(([w, t]) => { const e = el('button', '', t); e.onclick = () => nimm(w); $(id).append(e); return [w, e]; }); const nimm = w => { if (!alle.some(x => x[0] === w)) w = alle[0][0]; for (const [x, e] of b) e.setAttribute('aria-pressed', x === w); setze(w); }; nimm(start); }
+let lenk = 'pfeile';
+leiste('olenk', [['pfeile', 'Pfeile'], ['wischen', 'Wischen'], ['tipp', 'Antippen'], ['kippen', 'Kippen']], lies('lenk', 'pfeile'), w => { lenk = w; merk('lenk', w); $('pfeile').hidden = w !== 'pfeile'; $('flaeche').hidden = w === 'pfeile'; $('flaeche').className = w; $('flaeche').children[0].hidden = w === 'wischen'; $('mitte').hidden = w !== 'kippen'; setz($('flaeche').children[1], w === 'wischen' ? 'Hier nach links oder rechts wischen' : ''); });
+leiste('ogas', [['rechts', 'rechts'], ['links', 'links']], lies('gas', 'rechts'), w => { merk('gas', w); $('fahrt').classList.toggle('gaslinks', w === 'links'); });
+$('vmax').value = s.vmax = lies('vmax', 700); $('vmax').oninput = () => { s.vmax = +$('vmax').value; merk('vmax', s.vmax); setz($('vt'), 'höchstens ' + s.vmax + ' mm/s'); }; setz($('vt'), 'höchstens ' + s.vmax + ' mm/s');
+let modus = 'rennen', runden = 3, arten = {};
+leiste('omodus', [['rennen', 'Rennen'], ['waffen', 'Mit Waffen'], ['kampf', 'Kampf']], 'rennen', w => { modus = w; $('orr').hidden = w === 'kampf'; setz($('minfo'), {rennen: 'Wer zuerst alle Runden schafft, gewinnt.', waffen: 'Treffer bremsen dich. Bei null Kraft rollst du drei Sekunden langsam, dann geht es voll weiter.', kampf: 'Jeder hat drei Leben. Wer übrig bleibt, gewinnt.'}[w]); });
+leiste('orunden', [[3, '3'], [5, '5'], [10, '10'], [20, '20']], 3, w => { runden = w; });
+
+// --- Rennen vorbereiten ---
+function setup() {
+  const da = s.autos.filter(a => a.da); if (!da.some(a => arten[a.id] === 'ich')) { const a = da.includes(s.ich) ? s.ich : da[0]; if (a && arten[a.id] === undefined) arten[a.id] = 'ich'; } for (const a of da) if (arten[a.id] === undefined) arten[a.id] = 'mittel';
+  $('dabei').replaceChildren(...da.map(a => { const e = el('div', 'dabei'), b = el('div'), w = el('select'); faerbe(e, a.farbe); b.innerHTML = autoBild(a.modell); for (const [k, t] of [['ich', 'Ich'], ['leicht', 'Computer leicht'], ['mittel', 'Computer mittel'], ['schwer', 'Computer schwer'], ['', 'Nicht dabei']]) { const o = el('option', '', t); o.value = k; w.append(o); } w.value = arten[a.id]; w.ariaLabel = 'Wer fährt ' + a.name; w.onchange = () => { if (w.value === 'ich') for (const k in arten) if (arten[k] === 'ich') arten[k] = 'mittel'; arten[a.id] = w.value; setup(); }; const n = el('b', '', a.name); if (a.lader) n.append(el('small', '', 'steht auf dem Lader')); e.append(b, n, w); return e; }));
+  setz($('sinfo'), s.karte ? 'Strecke bekannt: ' + s.karte.length + ' Teile. Umgebaut? Dann neu einlesen.' : 'Die Strecke ist noch unbekannt. Die Autos fahren zuerst ein bis zwei Runden und lesen sie ein.'); $('neu').hidden = !s.karte; setz($('warn'), s.hinweis);
+}
+$('rennen').onclick = $('nochmal').onclick = () => { piep(660, .04); s.setzePhase(''); s.hinweis = ''; zeige('setup'); setup(); };
+const los = neu => { piep(880, .05); kippStart(); const da = {}; for (const a of s.autos) if (a.da && arten[a.id]) da[a.id] = arten[a.id]; if (s.starten(da, runden, modus, neu)) { if (!Object.values(da).includes('ich')) s.waehlen(null); zeige('fahrt'); } else setup(); };
+$('start').onclick = () => los(false); $('neu').onclick = () => los(true); $('heim').onclick = $('garage2').onclick = () => { s.setzePhase(''); s.waehlen(null); zeige('garage'); };
+$('halt').onclick = () => { gasLos(); const r = s.aktiv; s.stopp(); if (r) { zeige('setup'); setup(); } else { s.waehlen(null); zeige('garage'); } };
+$('fehlt').firstChild.onclick = () => s.ohneFehlende();
+
+// --- Fahren ---
+let finger = null; const gasAuf = v => { s.gas = v; $('fuell').style.height = v * 100 + '%'; };
+const gasVon = e => { const r = $('gas').getBoundingClientRect(); gasAuf(Math.max(.02, Math.min(1, (r.bottom - e.clientY) / r.height * 1.1 - .05))); }; function gasLos() { finger = null; gasAuf(0); s.gasTakt(); }
+$('gas').addEventListener('pointerdown', e => { if (finger !== null) return; finger = e.pointerId; $('gas').setPointerCapture(finger); gasVon(e); }); $('gas').addEventListener('pointermove', e => { if (e.pointerId === finger) gasVon(e); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('gas').addEventListener(n, e => { if (e.pointerId === finger) gasLos(); });
+function taste(b, f) { b.addEventListener('pointerdown', () => { b.classList.add('druck'); f(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => b.classList.remove('druck')); }
+taste($('li'), () => s.lenken(-1)); taste($('re'), () => s.lenken(1)); taste($('we'), () => { if (s.ich && !s.ich.rennsperre) s.ich.wenden(); }); let lf = 0; taste($('lt'), () => s.ich && s.ich.senden(P.licht(...[[14, 0, 0], [0, 14, 0], [0, 0, 14], [14, 14, 0], [14, 0, 14]][lf++ % 5], true)));
+for (const b of $('waffen').children) taste(b, () => s.ich && s.feuern(s.ich, b.dataset.w));
+const fl = $('flaeche'); let wf = null, wx = 0, wz = null; const tippen = e => { const r = fl.getBoundingClientRect(), i = Math.max(0, Math.min(3, Math.floor((e.clientX - r.left) / r.width * 4))); if (i !== wz) { wz = i; s.spurWahl(i); } };
+fl.addEventListener('pointerdown', e => { if (wf !== null || lenk === 'kippen') return; wf = e.pointerId; wx = e.clientX; wz = null; fl.setPointerCapture(wf); if (lenk === 'tipp') tippen(e); });
+fl.addEventListener('pointermove', e => { if (e.pointerId !== wf) return; if (lenk === 'tipp') return tippen(e); const d = e.clientX - wx; if (Math.abs(d) >= 36) { s.lenken(Math.sign(d)); wx = e.clientX; } }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) fl.addEventListener(n, e => { if (e.pointerId === wf) wf = null; });
+// Kippen: der Winkel bestimmt direkt die Spur, mit etwas Spiel an den Grenzen
+let kipp = null, null0 = null, kippSpur = null;
+async function kippStart() { null0 = null; kippSpur = null; if (lenk !== 'kippen') return; try { if (typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') setz(fl.children[1], 'Bewegungssensor nicht erlaubt. Nimm eine andere Lenkung.'); } catch { setz(fl.children[1], 'Kein Bewegungssensor. Nimm eine andere Lenkung.'); } }
+addEventListener('deviceorientation', e => {
+  if (lenk !== 'kippen' || e.beta === null) return; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, w = mod(screen.orientation?.angle ?? window.orientation ?? 0, 360);
+  const x = {0: Math.cos(b) * Math.sin(g), 90: Math.sin(b), 180: -Math.cos(b) * Math.sin(g), 270: -Math.sin(b)}[w] ?? 0; kipp = Math.asin(Math.max(-1, Math.min(1, x))) * 180 / Math.PI; if (null0 === null) null0 = kipp;
+  if (seite !== 'fahrt' || !s.ich || s.ich.rennsperre) { kippSpur = null; return; } const d = kipp - null0, grenzen = [-14, 0, 14]; let i = kippSpur;
+  if (i === null) i = Math.max(0, SPUREN.indexOf(s.ich.zielSpur)); while (i < 3 && d > grenzen[i] + 3) i++; while (i > 0 && d < grenzen[i - 1] - 3) i--; if (i !== kippSpur) { kippSpur = i; s.spurWahl(i); }
+}); $('mitte').onclick = () => { null0 = kipp; };
+// Handy weggelegt oder Seite verlassen: nichts fährt unbeaufsichtigt
+const weg = () => { gasLos(); if (s.aktiv || s.autos.some(a => a.soll)) { const r = s.aktiv; s.stopp(); if (r) { zeige('setup'); setup(); } } }; document.addEventListener('visibilitychange', () => { if (document.hidden) weg(); else if (seite === 'fahrt') wachbleiben(true); }); addEventListener('pagehide', weg);
+for (const n of ['gesturestart', 'contextmenu']) document.addEventListener(n, e => e.preventDefault());
+
+// --- Karte ---
+let teile = [], kstand = '', figuren = new Map(), quer = null;
+function legen(k, w) { let x = 0, y = 0, b = [1e9, 1e9, -1e9, -1e9]; const t = k.map(q => { const z = {rechts: 1, links: -1}[q.form] || 0, p = {x, y, w, z, l: q.laenge}; if (z) { const mx = x - Math.sin(w) * R0 * z, my = y + Math.cos(w) * R0 * z; w += z * Math.PI / 2; x = mx + Math.sin(w) * R0 * z; y = my - Math.cos(w) * R0 * z; p.d = `M${p.x} ${p.y}A${R0} ${R0} 0 0 ${z > 0 ? 1 : 0} ${x} ${y}`; } else { x += Math.cos(w) * q.laenge; y += Math.sin(w) * q.laenge; p.d = `M${p.x} ${p.y}L${x} ${y}`; } b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; return p; }); return [t, b]; }
+function ort(weg, spur) { const n = teile.length, t = teile[mod(Math.floor(weg), n)], f = weg - Math.floor(weg); let x, y, w = t.w; if (t.z) { const mx = t.x - Math.sin(w) * R0 * t.z, my = t.y + Math.cos(w) * R0 * t.z; w += t.z * Math.PI / 2 * f; x = mx + Math.sin(w) * R0 * t.z; y = my - Math.cos(w) * R0 * t.z; } else { x = t.x + Math.cos(w) * t.l * f; y = t.y + Math.sin(w) * t.l * f; } return [x - Math.sin(w) * spur, y + Math.cos(w) * spur, w]; }
+function karte() {
+  const r = $('feld').getBoundingClientRect(), breit = r.width >= r.height, z = JSON.stringify(s.karte) + breit; if (z === kstand) return; kstand = z; figuren.clear(); teile = []; $('karte').innerHTML = ''; $('leer').hidden = !!s.karte; if (!s.karte) return;
+  let b; [teile, b] = legen(s.karte, 0); if ((b[2] - b[0] >= b[3] - b[1]) !== breit) [teile, b] = legen(s.karte, Math.PI / 2); $('karte').setAttribute('viewBox', `${b[0] - 110} ${b[1] - 110} ${b[2] - b[0] + 220} ${b[3] - b[1] + 220}`);
+  const zug = (c, w) => teile.map(t => `<path d="${t.d}" fill="none" stroke="${c}" stroke-width="${w}"/>`).join(''), t = teile[0]; let ziel = `<g transform="translate(${t.x} ${t.y}) rotate(${t.w * 180 / Math.PI})">`; for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) ziel += `<rect x="${q * 28 - 28}" y="${i * 31.3 - 94}" width="28" height="31.3" fill="${(i + q) % 2 ? '#101214' : '#f1f3f5'}"/>`;
+  $('karte').innerHTML = zug('#6a727c', 208) + zug('#343a41', 186) + ziel + '</g><g id="minen"></g><g id="wagen"></g><g id="effekte"></g>';
+}
+function figur(a) { let f = figuren.get(a); if (!f) { const g = document.createElementNS(NS, 'g'), u = document.createElementNS(NS, 'circle'); g.innerHTML = autoBild(a.modell).replace('<svg ', '<svg x="-46" y="-92" width="92" height="184" '); for (const [k, v] of Object.entries({r: 105, fill: '#7fd4ff33', stroke: '#7fd4ff', 'stroke-width': 9})) u.setAttribute(k, v); g.append(u); $('wagen').append(g); g.style.setProperty('--c', a.farbe); f = {g, u, p: null, s: 0}; figuren.set(a, f); } return f; }
+function zeichen(tag, attr, ms) { const e = document.createElementNS(NS, tag); for (const k in attr) e.setAttribute(k, attr[k]); $('effekte').append(e); e.animate([{opacity: 1}, {opacity: 0}], {duration: ms, fill: 'forwards'}).onfinish = () => e.remove(); }
+const ring = (weg, spur, stroke, r, ms) => { const [cx, cy] = ort(weg, spur); zeichen('circle', {cx, cy, r, fill: 'none', stroke, 'stroke-width': 24}, ms); };
+let letztes = 0, treffer = 0;
+function ereignisse() {
+  for (const e of s.ereignisse) { if (e.nr <= letztes) continue; letztes = e.nr; const v = e.x && figuren.get(e.x.a), z = e.ziel && figuren.get(e.ziel.a), n = teile.length; if (!n) continue;
+    if (e.art === 'schuss' && v && v.p !== null) { const bis = z && z.p !== null ? v.p + mod(z.p - v.p + n / 2, n) - n / 2 : v.p + (e.x.a.ort.falsch ? -1.5 : 1.5), p = []; for (let i = 0; i <= 12; i++) p.push(ort(v.p + (bis - v.p) * i / 12, v.s).slice(0, 2).join(' ')); zeichen('path', {d: 'M' + p.join('L'), fill: 'none', stroke: e.x.a.farbe, 'stroke-width': 18, 'stroke-linecap': 'round'}, 380); piep(1400, .13, 300); }
+    if ((e.art === 'treffer' || e.art === 'aus') && z && z.p !== null) { ring(z.p, z.s, e.art === 'aus' ? '#ff2b2e' : '#ffc531', e.art === 'aus' ? 200 : 130, e.art === 'aus' ? 900 : 450); piep(e.art === 'aus' ? 220 : 320, e.art === 'aus' ? .6 : .2, e.art === 'aus' ? 40 : 120); }
+    if (e.art === 'block' && z && z.p !== null) { ring(z.p, z.s, '#7fd4ff', 130, 400); piep(900, .12, 1300); } if (e.art === 'knall') { ring(e.weg, e.spur, '#ff8a2b', 180, 700); piep(160, .5, 35); } if (e.art === 'mine') piep(500, .07); if (e.art === 'schild') piep(500, .25, 1000); }
+}
+
+// --- Bild für Bild ---
+let phase = '', lichter = 0, gruen = 0, vorher = 0;
+function fahrt(t, dt) {
+  const a = s.ich, p = s.phase, x = s.starter.find(x => x.a === a && a), bew = s.aktiv && s.modus !== 'rennen', kampf = s.modus === 'kampf'; karte();
+  if (p === 'ampel' && s.lichter > lichter) piep(440, .18); if (p === 'laufend' && phase === 'ampel') { piep(880, .7); gruen = t; } lichter = s.lichter; const g = p === 'laufend' && t - gruen < 1200; $('ampel').hidden = !(p === 'ampel' || g); $('ampel').className = g ? 'gruen' : ''; [...$('ampel').children].forEach((e, i) => { e.className = i < s.lichter ? 'an' : ''; }); phase = p;
+  if (teile.length) { for (const q of s.autos) { const f = figur(q), o = q.ort, da = q.da && o.i !== null; f.g.style.display = da ? '' : 'none'; if (!da) { f.p = null; continue; } const soll = o.weg(), l = teile[mod(o.i, teile.length)].l; if (f.p === null || Math.abs(soll - f.p) > 1.5) { f.p = soll; f.s = q.zielSpur; } else f.p += o.v / l * (o.falsch ? -1 : 1) * dt, f.p += (soll - f.p) * Math.min(1, dt * 6); f.s += (q.zielSpur - f.s) * Math.min(1, dt * 5); const [X, Y, w] = ort(f.p, o.falsch ? -f.s : f.s), y = s.aktiv && s.starter.find(y => y.a === q), jt = s.jetzt(); f.g.setAttribute('transform', `translate(${X.toFixed(1)} ${Y.toFixed(1)}) rotate(${(w * 180 / Math.PI + (o.falsch ? -90 : 90)).toFixed(1)})`); f.u.style.display = y && jt < y.schildBis ? '' : 'none'; f.g.style.opacity = y && (jt < y.ausBis || y.raus !== null) ? .35 : 1; }
+    $('minen').innerHTML = p === 'laufend' ? s.minen.map(m => { const [X, Y] = ort(m.weg, m.spur); return `<g transform="translate(${X} ${Y})"><path d="M0-38V38M-38 0H38M-27-27L27 27M27-27L-27 27" stroke="#f1f3f5" stroke-width="8"/><circle r="24" fill="#101214" stroke="${m.x.a.farbe}" stroke-width="10"/></g>`; }).join('') : ''; ereignisse(); }
+  const offen = ['einlesen', 'aufstellen', 'ampel'].includes(p), jt = s.jetzt(); faerbe($('fahrt'), a ? a.farbe : '#d5dae0'); setz($('aname'), a ? a.name : 'Zuschauen'); $('halt').textContent = s.aktiv ? 'Abbrechen' : 'Stopp'; for (const q of ['lenk', 'gas']) $(q).style.visibility = a ? '' : 'hidden';
+  let h = p === 'einlesen' ? 'Strecke wird eingelesen' : p === 'aufstellen' ? (x ? x.hinweis : 'Autos fahren zum Start') : p === 'ampel' ? 'Gleich geht es los' : ''; if (!h && a) h = !a.da ? 'Keine Verbindung, suche …' : x && s.aktiv && (x.hinweis || jt < x.ausBis) ? x.hinweis || 'Getroffen! Gleich geht es weiter' : a.lader ? 'Auf dem Lader. Stell es auf die Bahn.' : a.wende ? 'wendet …' : a.blind ? 'Liest die Bahn schlecht' : a.gesperrt && s.gas ? 'Gas kurz loslassen' : 'Letzte ' + sek(x && s.aktiv ? x.letzte : a.leser.letzte); setz($('hinweis'), h);
+  if (x && p === 'laufend') { const pl = s.rangliste().indexOf(x) + 1; setz($('rang'), x.fertig ? (x.raus !== null ? 'Ausgeschieden' : 'Im Ziel\nPlatz ' + pl) : kampf ? 'Platz ' + pl + ' von ' + s.starter.length : 'Platz ' + pl + '\nRunde ' + Math.max(1, x.runde) + '/' + s.runden); } else setz($('rang'), s.aktiv || !a ? '' : 'Beste\n' + sek(a.leser.beste));
+  if (a) { const [b, c] = $('gastext').children; setz(b, a.soll && !a.rennsperre ? String(a.soll) : 'Gas'); setz(c, offen ? 'ab Grün' : a.soll && !a.rennsperre ? 'mm/s' : 'halten zum Fahren'); if (lenk === 'tipp' || lenk === 'kippen') fl.children[0].style.left = SPUREN.reduce((b, q, i) => Math.abs(q - a.zielSpur) < Math.abs(SPUREN[b] - a.zielSpur) ? i : b, 0) * 25 + '%'; $('we').disabled = !!a.wende || a.rennsperre; }
+  const fehlt = p === 'aufstellen' && s.starter.some(x => x.steht) && s.starter.some(x => !x.steht), w = bew && x && !fehlt && !a.ort.falsch; $('fehlt').hidden = !fehlt; $('waffen').hidden = !w; $('extra').hidden = fehlt || !!w || !a; $('kraft').hidden = !(bew && x);
+  if (bew && x) { const [k, l] = $('kraft').children, i = k.firstElementChild; i.style.width = x.hp + '%'; i.style.background = kraftfarbe(x.hp); setz(l, kampf ? '♥'.repeat(Math.max(0, x.leben)) + '♡'.repeat(3 - Math.max(0, x.leben)) : String(x.hp)); for (const b of $('waffen').children) { const q = b.dataset.w; b.style.setProperty('--laden', Math.max(0, (x.bereit[q] - jt) / PAUSE[q]).toFixed(2)); b.disabled = p !== 'laufend' || jt < x.ausBis || x.fertig; } if (x.getroffen > treffer) { $('blitz').className = ''; void $('blitz').offsetWidth; $('blitz').className = 'an'; navigator.vibrate?.(120); } treffer = x.getroffen; }
+  if (p === 'ergebnis') { zeige('ende'); ergebnis(); } else if (p === '' && s.hinweis && s.starter.length && s.hinweis.startsWith('Strecke nicht')) { zeige('setup'); setup(); }
+}
+function ergebnis() {
+  gasLos(); const l = s.rangliste(), K = s.modus === 'kampf', B = s.modus !== 'rennen', wer = x => x.art === 'ich' ? 'du' : 'Computer ' + x.art; phase = ''; setz($('sieger'), l[0] && (K || l[0].zeit !== null) ? (l[0].art === 'ich' ? 'Du gewinnst!' : l[0].a.name + ' gewinnt') : 'Rennen beendet'); setz($('t1'), K ? 'Leben' : 'Zeit'); setz($('t2'), B ? 'Abschüsse' : 'Beste Runde');
+  $('podest').replaceChildren(...[1, 0, 2].map(i => { const x = l[i], e = el('div'); if (!x || (!K && x.zeit === null)) return e; const g = el('div'), q = el('div', 's', i + 1); faerbe(e, x.a.farbe); g.innerHTML = autoBild(x.a.modell); q.style.height = [92, 64, 46][i] + 'px'; e.append(g, el('b', '', x.a.name), el('small', '', wer(x)), q); return e; }));
+  $('tab').replaceChildren(...l.map((x, i) => { const r = el('tr'); r.append(el('td', '', i + 1 + '. ' + x.a.name), el('td', '', K ? Math.max(0, x.leben) : x.zeit !== null ? sek(x.zeit) : 'nicht im Ziel'), el('td', '', B ? x.abschuesse : sek(x.beste))); return r; }));
+}
+let taktum = performance.now();
+setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - taktum) / 1000); taktum = n; if (demo) for (let r = dt; r > 0; r -= .02) for (const d of demos) d.schritt(Math.min(r, .02)); s.takt(); if (seite === 'garage') garage(); }, 40);
+function bild(t) { const dt = Math.min(.1, (t - vorher) / 1000); vorher = t; requestAnimationFrame(bild); if (seite === 'fahrt') fahrt(t, dt); }
+if (!navigator.bluetooth) { $('ohne').hidden = false; $('dazu').hidden = true; $('keins').hidden = true; } zeige('garage'); requestAnimationFrame(bild);
