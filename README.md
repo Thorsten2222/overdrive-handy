@@ -1,38 +1,104 @@
 # Overdrive fürs Handy
 
-Steuert Anki-Overdrive-Autos direkt vom Handy über Bluetooth: frei fahren, Rennen und Kampf mit Waffen. Ohne PC, ohne Konto, ohne Installation.
+Mit dieser App steuerst du Anki-Overdrive-Autos direkt vom Handy: frei fahren, Rennen gegen den Computer oder Freunde und Kämpfe mit Waffen. Sie läuft im Browser und spricht per Bluetooth mit den Autos. Du brauchst keinen PC, kein Konto und nichts aus dem App Store außer auf dem iPhone den Browser Bluefy.
 
 **App öffnen: https://thorsten2222.github.io/overdrive-handy/**
 
-- **iPhone:** im kostenlosen Browser Bluefy öffnen (Safari kann kein Bluetooth)
-- **Android:** in Chrome öffnen
+<p>
+<img src="bilder/garage.webp" width="24%" alt="Garage mit drei Autos">
+<img src="bilder/setup.webp" width="24%" alt="Neues Rennen einstellen">
+<img src="bilder/fahrt.webp" width="24%" alt="Fahrt mit Streckenkarte, Gas und Waffen">
+<img src="bilder/ende.webp" width="24%" alt="Siegerpodest">
+</p>
+
+## Was du brauchst
+
+- Anki-Overdrive-Autos und Bahnteile, die einen geschlossenen Rundkurs ergeben
+- **iPhone:** den kostenlosen Browser Bluefy, denn Safari kann kein Bluetooth
+- **Android:** Chrome
+
+Ohne Autos kannst du die App trotzdem ansehen: „Ohne Autos ausprobieren“ startet drei simulierte Autos.
 
 ## So geht es los
 
 1. Auto einschalten und auf die Bahn stellen. Es darf mit keinem anderen Gerät verbunden sein.
-2. In der App auf „Auto verbinden“ tippen, dann Modell und Farbe wählen.
-3. Auto antippen und losfahren, oder auf „Rennen“ tippen.
+2. Auf „Auto verbinden“ tippen und das Auto in der Liste auswählen.
+3. Beim ersten Mal Modell und Farbe einstellen. Das Auto blinkt dabei, damit du es erkennst. Die App merkt sich die Angaben.
+4. Das Auto antippen und losfahren oder auf „Rennen“ tippen.
 
-Beim ersten Rennen fahren die Autos ein bis zwei Runden allein und lesen die Strecke ein. Keine Autos zur Hand? „Ohne Autos ausprobieren“ startet drei simulierte Autos.
+## Fahren
 
-## Was die App kann
+**Gas:** Finger auf den großen Balken legen und halten, weiter oben ist schneller. Lässt du los, bleibt das Auto stehen. Das Höchsttempo stellst du in der Garage ein.
 
-- **Drei Spielarten:** Rennen über 3 bis 20 Runden, Rennen mit Waffen und Kampf mit drei Leben, mit bis zu vier Autos
-- **Computergegner** in drei Stärken
-- **Lenken** mit Pfeilen, Wischen, Antippen der Spur oder Kippen des Handys
-- **Mehrere Handys:** weitere Mitspieler scannen einen QR-Code und fahren mit, dort genügt Safari oder Chrome
-- **Streckenkarte** mit allen Autos und **Bestzeiten** je Strecke, Fahrer und Auto
+**Lenken:** Die Bahn hat vier Spuren. Du wechselst sie auf eine von vier Arten:
 
-| Waffe | Wirkung | Nachladen |
-|---|---|---|
-| Blaster | trifft das nächste Auto vor dir auf derselben Spur | 1 s |
-| Mine | bleibt hinter dir auf der Spur liegen, höchstens drei | 4 s |
-| Schild | schützt drei Sekunden vor Treffern | 10 s |
+- mit den Pfeilen links und rechts
+- durch Wischen
+- durch Antippen der gewünschten Spur
+- durch Kippen des Handys
+
+Beim freien Fahren kann das Auto außerdem wenden und das Licht wechseln. Die Gasseite lässt sich für Linkshänder tauschen, und die App funktioniert hoch und quer.
+
+## Rennen
+
+Bis zu vier Autos treten an, eins je Spur. Für jedes legst du fest, ob du selbst, ein Mitspieler oder der Computer fährt (leicht, mittel oder schwer).
+
+| Spielart | Ziel |
+|---|---|
+| Rennen | Wer zuerst alle Runden schafft, gewinnt (3, 5, 10 oder 20 Runden) |
+| Mit Waffen | Wie Rennen, aber Treffer bremsen |
+| Kampf | Jeder hat drei Leben, wer übrig bleibt, gewinnt |
+
+Kennt die App die Strecke noch nicht, fahren die Autos zuerst ein bis zwei Runden allein und lesen sie ein. Danach fahren sie selbst zum Start, und die Ampel zählt herunter. Hast du umgebaut, wählst du „Strecke neu einlesen und starten“.
+
+## Waffen
+
+| Waffe | Wirkung | Schaden | Nachladen |
+|---|---|---|---|
+| Blaster | trifft das nächste Auto kurz vor dir auf derselben Spur | 20 | 1 s |
+| Mine | bleibt hinter dir auf deiner Spur liegen, 30 Sekunden lang, höchstens drei gleichzeitig | 35 | 4 s |
+| Schild | wehrt drei Sekunden lang alle Treffer ab | – | 10 s |
+
+Jedes Auto hat 100 Kraft. Ein Treffer bremst kurz. Bei null rollst du drei Sekunden langsam weiter und bist danach wieder voll da, im Kampf kostet das ein Leben. Vorsicht: Auch deine eigenen Minen können dich treffen.
+
+Die Knöpfe zeigen, was gerade geht: Der Blaster leuchtet gelb und nennt das Auto, das du triffst. Die Mine zeigt, wie lange sie lädt, der Schild seine Restzeit.
+
+## Mit mehreren Handys
+
+1. Das erste Handy verbindet die Autos und tippt auf „Zweites Handy: QR-Code zeigen“.
+2. Die anderen scannen den Code mit der Kamera. Dort genügt Safari oder Chrome, Bluefy ist nicht nötig.
+3. Jeder wählt sein Auto.
+
+Bis zu vier weitere Handys können dazukommen. Das erste Handy steuert alle Autos, deshalb muss es eingeschaltet und auf der Seite bleiben. Alle Handys brauchen Internet. Steigt jemand mitten im Rennen aus, übernimmt der Computer das Auto.
+
+## Bestzeiten
+
+Die App merkt sich je Strecke die zehn schnellsten Runden, getrennt nach Fahrer und Auto. Computergegner zählen nicht mit.
+
+## Wenn etwas nicht klappt
+
+- **Auto erscheint nicht in der Liste:** Ist es eingeschaltet und geladen? Ist es noch mit einem anderen Handy oder PC verbunden?
+- **„Dieser Browser kann die Autos nicht ansteuern“:** Auf dem iPhone Bluefy statt Safari nehmen, auf Android Chrome.
+- **Strecke wird nicht erkannt:** Prüfen, ob alle Teile fest stecken und der Kurs geschlossen ist, dann neu einlesen.
+- **Autos halten an, wenn du die App wechselst:** Das ist Absicht, damit kein Auto unbeaufsichtigt weiterfährt.
+- **Neue Fassung erscheint nicht:** Seite neu laden. Die Nummer steht in der Garage ganz unten.
 
 ## Daten
 
-Autos, Name und Bestzeiten speichert die App nur auf deinem Handy. Erst wenn du ein weiteres Handy dazuholst, verbindet sie sich mit dem öffentlichen Vermittlungsdienst von [PeerJS](https://peerjs.com). Die Mitspieler sehen dann die Namen und Bestzeiten.
+Name, Autos, Strecke und Bestzeiten speichert die App nur auf deinem Handy. Erst wenn du ein weiteres Handy dazuholst, nutzt sie den öffentlichen Vermittlungsdienst von [PeerJS](https://peerjs.com), damit sich die Handys finden. Die Mitspieler sehen dann Namen, Rennstand und Bestzeiten.
+
+## Technik
+
+Reines HTML und JavaScript ohne Bauschritt. Die Seite lässt sich auf jedem Webserver mit HTTPS ablegen.
+
+| Datei | Inhalt |
+|---|---|
+| `index.html`, `app.js` | Oberfläche |
+| `kern.js` | Bluetooth, Streckenerkennung, Rennregeln, Waffen und Computergegner |
+| `netz.js` | Verbindung zu weiteren Handys |
+| `autos.js`, `autofotos.js` | Zeichnungen und Bilder der Autos |
+| `test_kern.js` | Tests mit simulierten Autos, Aufruf: `node test_kern.js` |
 
 ## Hinweise
 
-Privates Bastelprojekt, nicht mit Anki oder Digital Dream Labs verbunden. Funkprotokoll nach dem offenen [drive-sdk](https://github.com/anki/drive-sdk) (Apache 2.0). Lizenzen der mitgelieferten Bibliotheken: [`lib/LIZENZEN.txt`](lib/LIZENZEN.txt).
+Privates Bastelprojekt, nicht mit Anki oder Digital Dream Labs verbunden. Die Autobilder sind eigene Entwürfe. Das Funkprotokoll folgt dem offenen [drive-sdk](https://github.com/anki/drive-sdk) (Apache 2.0). Lizenzen der mitgelieferten Bibliotheken: [`lib/LIZENZEN.txt`](lib/LIZENZEN.txt).
