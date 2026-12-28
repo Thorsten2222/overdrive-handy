@@ -29,6 +29,8 @@ const EN = Object.assign(Object.create(null), {
   'Ausgeschieden': 'Knocked out', 'Im Ziel\nPlatz ': 'Finished\nPlace ', 'Platz ': 'Place ', ' von ': ' of ', '\nRunde ': '\nLap ', 'Beste\n': 'Best\n', 'ab Grün': 'at green', 'halten zum Fahren': 'hold to drive',
   'Hier nach links oder rechts wischen': 'Swipe left or right here', 'Bewegungssensor nicht erlaubt. Nimm eine andere Lenkung.': 'Motion sensor not allowed. Choose another steering mode.', 'Kein Bewegungssensor. Nimm eine andere Lenkung.': 'No motion sensor. Choose another steering mode.',
   'aktiv, ': 'active, ', 'lädt, ': 'loading, ', 'kein Ziel': 'no target', ' liegen': ' placed', ' liegt': ' placed',
+  // Ton und Turnier
+  'Ton': 'Sound', 'An': 'On', 'Ohne Motor': 'No engine', 'Aus': 'Off', 'Turnier': 'Tournament', 'Einzeln': 'Single', 'Turnier beenden': 'End tournament', 'Turnier: Rennen ': 'Tournament: race ', 'Turnier nach Rennen ': 'Tournament after race ', 'Endstand': 'Final standings', 'Nächstes Rennen': 'Next race', 'Du gewinnst das Turnier!': 'You win the tournament!', ' gewinnt das Turnier': ' wins the tournament', ' Punkte': ' points',
   // Ergebnis
   'Auto': 'Car', 'du': 'you', 'Computer ': 'AI ', 'leicht': 'easy', 'mittel': 'medium', 'schwer': 'hard', 'Du gewinnst!': 'You win!', ' gewinnt': ' wins', 'Rennen beendet': 'Race over', 'Leben': 'Lives', 'Zeit': 'Time', 'Abschüsse': 'Knockouts', 'Beste Runde': 'Best lap', 'nicht im Ziel': 'not finished', 'Zur Garage': 'To garage',
   // Mehrere Handys

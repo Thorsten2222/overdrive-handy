@@ -39,6 +39,8 @@ Ohne Autos kannst du die App trotzdem ansehen: „Ohne Autos ausprobieren“ sta
 
 Beim freien Fahren kann das Auto außerdem wenden und das Licht wechseln. Die Gasseite lässt sich für Linkshänder tauschen, und die App funktioniert hoch und quer.
 
+**Ton:** Motor, Ampel und Waffen sind zu hören. In der Garage schaltest du den Motor oder den ganzen Ton aus. Bleibt ein iPhone stumm, prüfe den Stummschalter an der Seite.
+
 **Sprache:** Die App richtet sich nach der Sprache deines Handys. In der Garage kannst du zwischen Deutsch und Englisch wechseln. Mitspieler wählen ihre Sprache auf dem eigenen Handy selbst.
 
 ## Rennen
@@ -50,6 +52,8 @@ Bis zu vier Autos treten an, eins je Spur. Für jedes legst du fest, ob du selbs
 | Rennen | Wer zuerst alle Runden schafft, gewinnt (3, 5, 10 oder 20 Runden) |
 | Mit Waffen | Wie Rennen, aber Treffer bremsen |
 | Kampf | Jeder hat drei Leben, wer übrig bleibt, gewinnt |
+
+**Turnier:** Fahrt 3, 5 oder 7 Rennen hintereinander. Je Rennen gibt es 5, 3, 2 und 1 Punkte für die Plätze eins bis vier, wer nicht ins Ziel kommt, geht leer aus. Nach jedem Rennen siehst du den Zwischenstand, am Ende den Gesamtsieger.
 
 Kennt die App die Strecke noch nicht, fahren die Autos zuerst ein bis zwei Runden allein und lesen sie ein. Danach fahren sie selbst zum Start, und die Ampel zählt herunter. Hast du umgebaut, wählst du „Strecke neu einlesen und starten“.
 
@@ -103,6 +107,7 @@ Reines HTML und JavaScript ohne Bauschritt. Die Seite lässt sich auf jedem Webs
 | `kern.js` | Bluetooth, Streckenerkennung, Rennregeln, Waffen und Computergegner |
 | `netz.js` | Verbindung zu weiteren Handys |
 | `sprache.js` | Englische Übersetzung und Sprachwahl |
+| `ton.js` | Geräusche, im Browser erzeugt |
 | `autos.js`, `autofotos.js` | Zeichnungen und Bilder der Autos |
 | `test_kern.js` | Tests mit simulierten Autos, Aufruf: `node test_kern.js` |
 
@@ -112,7 +117,7 @@ Privates Bastelprojekt, nicht mit Anki oder Digital Dream Labs verbunden. Die Au
 
 ## English summary
 
-**Anki Overdrive controller for your phone, as a browser app.** Drive your Anki Overdrive cars over Bluetooth Low Energy (Web Bluetooth): free driving, races, weapons, battle mode and computer opponents. No PC, no account and no app store download of its own. More players can join from their own phones by scanning a QR code.
+**Anki Overdrive controller for your phone, as a browser app.** Drive your Anki Overdrive cars over Bluetooth Low Energy (Web Bluetooth): free driving, races, tournaments, weapons, battle mode, sound and computer opponents. No PC, no account and no app store download of its own. More players can join from their own phones by scanning a QR code.
 
 - **iPhone:** open the app in the free Bluefy browser (Safari has no Web Bluetooth)
 - **Android:** open the app in Chrome

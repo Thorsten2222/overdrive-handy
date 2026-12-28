@@ -48,5 +48,8 @@ async function neu(n) {
   console.log('Kampfdauer (s) und Sieger:', dauer.map(x => x.join(' ')).join(', ')); assert(dauer.filter(x => x[0] < 295).length >= 9, 'Kämpfe zu lang');
   w = await neu(3); s = w.s; s.starten({demo1: 'leicht', demo2: 'schwer', demo3: 'mittel'}, 3, 'kampf'); await w.lauf(() => s.phase === 'laufend', 200, 'Kampfstart'); await w.lauf(() => s.phase === 'ergebnis', 310, 'Kampf');
   r = s.rangliste(); assert(s.autos.every(q => !q.limit)); console.log('Kampf ok nach', Math.round(w.t), 's:', r.map(x => `${x.a.name} ${x.leben} Leben ${x.abschuesse} Abschüsse`).join(', '));
+  // Turnier: zwei Rennen, Punkte nach Platz, danach zählt nichts mehr dazu
+  w = await neu(3); s = w.s; s.turnierStart(2); for (let k = 1; k <= 2; k++) { assert(s.starten({demo1: 'leicht', demo2: 'schwer', demo3: 'mittel'}, 1, 'rennen')); await w.lauf(() => s.phase === 'ergebnis', 260, 'Turnierrennen'); assert(s.turnier.nr === k && s.turnierFertig === (k === 2)); assert.equal(s.turnier.stand.reduce((n, q) => n + q.punkte, 0), 10 * k); assert.equal(s.turnier.stand.reduce((n, q) => n + q.siege, 0), k); await w.lauf(null, 1); }
+  s.werten(); assert(s.turnier.nr === 2 && s.turnier.stand.every((q, i, l) => !i || l[i - 1].punkte >= q.punkte)); s.turnierStart(0); assert(!s.turnier); console.log('Turnier ok');
   console.log('ALLES OK'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

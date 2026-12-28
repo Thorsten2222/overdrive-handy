@@ -234,12 +234,12 @@ class Auto {
 // --- Spiel ---
 // Computer fahren im Verhältnis zum eingestellten Höchsttempo, in Kurven höchstens KURVE_MAX davon
 const STUFEN = {leicht: 0.72, mittel: 0.86, schwer: 1}, KURVE_MAX = 750, FEUERLUST = {leicht: 0.3, mittel: 0.8, schwer: 2};
-const PAUSE = {blaster: 1, mine: 4, schild: 10}, SCHADEN = {blaster: 20, mine: 35}, REICHWEITE = 1.5, AUSROLLEN = 400;
+const PAUSE = {blaster: 1, mine: 4, schild: 10}, SCHADEN = {blaster: 20, mine: 35}, REICHWEITE = 1.5, AUSROLLEN = 400, PUNKTE = [5, 3, 2, 1];
 class Spiel {
   constructor(jetzt) {
     this.jetzt = jetzt; this.autos = []; this.ego = {name: 'Gastgeber', a: null, gas: 0, treibt: false}; this.gaeste = []; this.rennNr = 0; this.vmax = 700; this.funkpause = 1;
     this.karte = null; this.karteNeu = () => {}; this.zeiten = {}; this.zeitenNeu = () => {}; this.rekord = null; this.phase = ''; this.modus = 'rennen'; this.runden = 3; this.starter = [];
-    this.lichter = 0; this.los = 0; this.hinweis = ''; this.minen = []; this.ereignisse = []; this.nr = 0; this.zuletzt = null;
+    this.lichter = 0; this.los = 0; this.hinweis = ''; this.minen = []; this.ereignisse = []; this.nr = 0; this.zuletzt = null; this.turnier = null;
   }
   // ego = dieses Handy, gaeste = weitere Handys; alle mit denselben Feldern a, gas, treibt, name
   get ich() { return this.ego.a; } set ich(a) { this.ego.a = a; }
@@ -337,9 +337,18 @@ class Spiel {
       const offen = S.filter(x => !x.fertig);
       if (!offen.length || (this.modus === 'kampf' && (offen.length <= 1 || t - this.los > 300)) || (this.endeUm && t > this.endeUm)) {
         for (const x of S) x.a.fahren(0);
-        this.freigeben(); this.setzePhase('ergebnis');
+        this.freigeben(); this.werten(); this.setzePhase('ergebnis');
       }
     }
+  }
+  // Turnier: mehrere Rennen, Punkte nach Platz. Wer im Rennen nicht ins Ziel kommt, bekommt keine; im Kampf zählt jeder Platz.
+  turnierStart(von) { this.turnier = von > 1 ? {von, nr: 0, stand: []} : null; }
+  get turnierFertig() { return !!this.turnier && this.turnier.nr >= this.turnier.von; }
+  werten() {
+    const T = this.turnier; if (!T || this.turnierFertig) return; const alt = new Map(T.stand.map(q => [q.id, q]));
+    this.rangliste().forEach((x, i) => { const q = alt.get(x.a.id) || {id: x.a.id, punkte: 0, siege: 0}, n = this.modus === 'kampf' || x.zeit !== null ? PUNKTE[i] || 0 : 0; alt.set(q.id, {...q, name: x.a.name, farbe: x.a.farbe, modell: x.a.modell, wer: x.wer, art: x.art, punkte: q.punkte + n, siege: q.siege + (n && !i ? 1 : 0), plus: n, zuletzt: i}); });
+    const dran = new Set(this.starter.map(x => x.a.id)), stand = [...alt.values()].map(q => dran.has(q.id) ? q : {...q, plus: 0, zuletzt: 9});
+    this.turnier = {von: T.von, nr: T.nr + 1, stand: stand.sort((x, y) => y.punkte - x.punkte || y.siege - x.siege || x.zuletzt - y.zuletzt)};
   }
   gruenesLicht(t) {
     this.lichter = 0; this.los = t;
