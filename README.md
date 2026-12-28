@@ -85,9 +85,13 @@ Die App merkt sich je Strecke die zehn schnellsten Runden, getrennt nach Fahrer 
 - **Autos halten an, wenn du die App wechselst:** Das ist Absicht, damit kein Auto unbeaufsichtigt weiterfährt.
 - **Neue Fassung erscheint nicht:** Seite neu laden. Die Nummer steht in der Garage ganz unten.
 
-## Daten
+## Datenschutz
 
-Name, Autos, Strecke und Bestzeiten speichert die App nur auf deinem Handy. Erst wenn du ein weiteres Handy dazuholst, nutzt sie den öffentlichen Vermittlungsdienst von [PeerJS](https://peerjs.com), damit sich die Handys finden. Die Mitspieler sehen dann Namen, Rennstand und Bestzeiten.
+Die App hat kein Konto, keine Werbung und keine Besucherzählung. Name, Autos, Strecke, Bestzeiten, Einstellungen und eine zufällige Kennung bleiben im Speicher deines Browsers.
+
+Die Seite liegt bei GitHub Pages. GitHub sieht beim Aufruf wie jeder Webserver deine IP-Adresse.
+
+Nur beim Fahren mit mehreren Handys: Damit sich die Handys finden, gehen IP-Adressen an den Vermittlungsdienst [PeerJS](https://peerjs.com) und einen Google-Server. Auch die Mitspieler können deine IP-Adresse technisch sehen. Untereinander tauschen die Handys Namen, Kennung, Rennstand und Bestzeiten aus.
 
 ## Technik
 
@@ -114,4 +118,8 @@ Privates Bastelprojekt, nicht mit Anki oder Digital Dream Labs verbunden. Die Au
 - **Android:** open the app in Chrome
 - **Start here:** https://thorsten2222.github.io/overdrive-handy/
 
-The app is available in English and German. It follows your phone's language, and you can switch in the garage. This is a private hobby project, not affiliated with Anki or Digital Dream Labs.
+The app is available in English and German. It follows your phone's language, and you can switch in the garage.
+
+**Privacy:** The app has no account, no ads and no visitor tracking. Your name, cars, track, best times, settings and a random ID stay in your browser’s storage. The page is hosted on GitHub Pages. Like any web server, GitHub sees your IP address when you open it. Only when driving with several phones: so that the phones can find each other, IP addresses go to the PeerJS pairing service and a Google server. Other players can technically see your IP address too. The phones share names, IDs, race status and best times with each other.
+
+This is a private hobby project, not affiliated with Anki or Digital Dream Labs.
