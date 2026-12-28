@@ -30,7 +30,7 @@ No cars at hand? You can still have a look: "Try without cars" starts three simu
 
 ## Driving
 
-**Throttle:** Put your finger on the large bar and hold it; higher up is faster. When you let go, the car stops. You set the top speed in the garage.
+**Throttle (normal controls):** Put your finger on the large bar and hold it; higher up is faster. When you let go, the car stops. You set the top speed in the garage.
 
 **Steering:** The track has four lanes. You change lanes in one of four ways:
 
@@ -38,6 +38,12 @@ No cars at hand? You can still have a look: "Try without cars" starts three simu
 - by swiping
 - by tapping the lane you want
 - by tilting the phone
+
+**Easy mode:** Two large buttons replace the throttle bar, with throttle on top and brake below. The car speeds up while you hold the throttle and rolls to a stop in just over two seconds after you let go. The three weapons sit underneath. In landscape, steering uses the full height on the left. Turn it on in the garage under "Controls".
+
+<img src="bilder/en/easy.webp" width="70%" alt="Easy mode in landscape: steering on the left, throttle, brake and weapons on the right">
+
+**Battery:** The garage and the driving screen show each car's charge level. The app warns you below about 3.6 volts. If a car loses its connection, the app remembers for that day how often it happened, when it last happened and at what voltage.
 
 In free driving, the car can also make a U-turn and change its lights. Left-handed drivers can swap the throttle side, and the app works in portrait and landscape.
 
@@ -87,6 +93,7 @@ For each track, the app remembers the ten fastest laps, listed by driver and car
 
 - **A car does not appear in the list:** Is it switched on and charged? Is it still connected to another phone or a PC?
 - **"This browser cannot control the cars":** Use Bluefy instead of Safari on iPhone, and Chrome on Android.
+- **A car loses its connection:** The garage shows the voltage at which it happened. If it was low, charge the car; otherwise move the phone closer to the track.
 - **The track is not recognised:** Check that all pieces are firmly connected and the circuit is closed, then scan it again.
 - **The cars stop when you switch apps:** This is intentional, so that no car keeps driving unattended.
 - **A new version does not show up:** Reload the page. The version number is at the very bottom of the garage.

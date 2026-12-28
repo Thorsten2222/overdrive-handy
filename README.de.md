@@ -30,7 +30,7 @@ Ohne Autos kannst du die App trotzdem ansehen: „Ohne Autos ausprobieren“ sta
 
 ## Fahren
 
-**Gas:** Finger auf den großen Balken legen und halten, weiter oben ist schneller. Lässt du los, bleibt das Auto stehen. Das Höchsttempo stellst du in der Garage ein.
+**Gas (normale Bedienung):** Finger auf den großen Balken legen und halten, weiter oben ist schneller. Lässt du los, bleibt das Auto stehen. Das Höchsttempo stellst du in der Garage ein.
 
 **Lenken:** Die Bahn hat vier Spuren. Du wechselst sie auf eine von vier Arten:
 
@@ -38,6 +38,12 @@ Ohne Autos kannst du die App trotzdem ansehen: „Ohne Autos ausprobieren“ sta
 - durch Wischen
 - durch Antippen der gewünschten Spur
 - durch Kippen des Handys
+
+**Easy-Modus:** Statt des Gasbalkens gibt es zwei große Tasten, oben Gas und darunter Bremse. Das Auto beschleunigt, solange du Gas hältst, und rollt nach dem Loslassen in gut zwei Sekunden aus. Darunter liegen die drei Waffen. Quer gehalten nutzt die Lenkung links die ganze Höhe. Du schaltest ihn in der Garage unter „Bedienung“ ein.
+
+<img src="bilder/easy.webp" width="70%" alt="Easy-Modus quer: links lenken, rechts Gas, Bremse und Waffen">
+
+**Akku:** In der Garage und beim Fahren siehst du den Ladestand des Autos. Unter etwa 3,6 Volt warnt die App. Verliert ein Auto die Verbindung, merkt sie sich für den Tag, wie oft das war, wann zuletzt und bei welcher Spannung.
 
 Beim freien Fahren kann das Auto außerdem wenden und das Licht wechseln. Die Gasseite lässt sich für Linkshänder tauschen, und die App funktioniert hoch und quer.
 
@@ -87,6 +93,7 @@ Die App merkt sich je Strecke die zehn schnellsten Runden, getrennt nach Fahrer 
 
 - **Auto erscheint nicht in der Liste:** Ist es eingeschaltet und geladen? Ist es noch mit einem anderen Handy oder PC verbunden?
 - **„Dieser Browser kann die Autos nicht ansteuern“:** Auf dem iPhone Bluefy statt Safari nehmen, auf Android Chrome.
+- **Auto verliert die Verbindung:** In der Garage steht, bei welcher Spannung es passiert ist. Bei niedriger Spannung laden, sonst das Handy näher an die Bahn legen.
 - **Strecke wird nicht erkannt:** Prüfen, ob alle Teile fest stecken und der Kurs geschlossen ist, dann neu einlesen.
 - **Autos halten an, wenn du die App wechselst:** Das ist Absicht, damit kein Auto unbeaufsichtigt weiterfährt.
 - **Neue Fassung erscheint nicht:** Seite neu laden. Die Nummer steht in der Garage ganz unten.

@@ -131,13 +131,15 @@ class Ortung {
 }
 
 // --- Auto ---
+// Richtwerte für eine LiPo-Zelle. Etwas Abstand zwischen den Grenzen, weil die Spannung beim Gasgeben kurz einbricht
+const akkuTief = (mv, vorher) => mv > 0 && mv < (vorher ? 3700 : 3600), akkuStufe = mv => mv >= 3950 ? 4 : mv >= 3800 ? 3 : mv >= 3700 ? 2 : 1;
 class Auto {
   // funk: {id, verbinden(), schreiben(bytes), trennen()}, meldet über daten(bytes) und weg()
   constructor(spiel, funk) {
     this.s = spiel; this.funk = funk; this.id = funk.id; this.name = 'Auto'; this.modell = null; this.farbe = '#d5dae0';
     this.status = 'getrennt'; this.fehler = ''; this.gewollt = false; this.naechster = 0;
     this.akku = null; this.version = 0; this.lader = false; this.leser = new Leser(); this.zurueck();
-    funk.daten = d => this.empfang(d); funk.weg = () => this.getrennt();
+    this.akkuTief = false; this.abgerissen = () => {}; funk.daten = d => this.empfang(d); funk.weg = () => this.getrennt();
   }
   zurueck() {
     this.ort = new Ortung(); this.soll = this.wunsch = this.gesendet = 0; this.limit = null; this.tempoZeit = -9;
@@ -156,7 +158,7 @@ class Auto {
       for (const b of [P.sdk(), P.sdk(), P.sdk(), P.mitte(0), P.version(), P.akku()]) { b.pause = b[1] === 0x90 ? 150 : 0; this.senden(b); }
     } catch (e) { this.status = 'getrennt'; this.fehler = e.message || String(e); this.naechster = this.s.jetzt() + 4; }
   }
-  getrennt() { if (this.status === 'verbunden') { this.status = 'getrennt'; this.soll = this.wunsch = 0; this.ort.verloren(); this.naechster = this.s.jetzt() + 1; } }
+  getrennt() { if (this.status === 'verbunden') { if (this.gewollt) this.abgerissen(this); this.status = 'getrennt'; this.soll = this.wunsch = 0; this.ort.verloren(); this.naechster = this.s.jetzt() + 1; } }
   async trennen() { this.gewollt = false; this.fahren(0); this.senden(P.tschuess()); await new Promise(r => setTimeout(r, 200)); this.status = 'getrennt'; await this.funk.trennen(); }
   // Nacheinander schreiben; ein Stopp verdrängt wartende Tempobefehle und kommt als Nächstes dran
   senden(b) {
@@ -218,7 +220,7 @@ class Auto {
     } else if (m.art === 'verloren') {
       this.aufBahn = false; this.wende = null; this.gesperrt = true; this.gelesen = []; this.leser.verloren(); this.ort.verloren(); this.verlorenUm = t;
       if (this.soll) { this.soll = this.wunsch = 0; this.tempoSenden(0, t); }
-    } else if (m.art === 'akku') this.akku = m.mv;
+    } else if (m.art === 'akku') { this.akku = m.mv; this.akkuTief = akkuTief(m.mv, this.akkuTief); }
     else if (m.art === 'version') this.version = m.nr;
     else if (m.art === 'lader') this.lader = m.drauf;
   }
@@ -277,7 +279,7 @@ class Spiel {
     if (p.gas === 0) a.gesperrt = false;
     if (a.rennsperre) { p.treibt = false; return; }
     if (p.gas === 0) { if (p.treibt) { p.treibt = false; a.fahren(0); } }
-    else if (!a.gesperrt && !a.wende) { const v = Math.round(MIN_TEMPO + p.gas * (this.vmax - MIN_TEMPO)); if (Math.abs(v - a.wunsch) >= 25) { p.treibt = true; a.fahren(v); } }
+    else if (!a.gesperrt && !a.wende) { const v = Math.round(MIN_TEMPO + p.gas * (this.vmax - MIN_TEMPO)); if (Math.abs(v - a.wunsch) >= 25 || (p.gas === 1 && v !== a.wunsch)) { p.treibt = true; a.fahren(v); } }
   }
   takt() {
     const t = this.jetzt(), dt = Math.min(0.2, t - (this.zuletzt ?? t)); this.zuletzt = t;
@@ -524,6 +526,6 @@ class DemoFunk {
     if (this.s >= l) { const b = new Uint8Array(19); b[0] = 18; b[1] = 0x29; b[17] = l / 10 + 3 * d; b[18] = l / 10 - 3 * d; this.i = mod(this.i + this.r, 9); this.s -= l; this.n = 0; this.daten(b); }
   }
 }
-const K = {DIENST, MODELLE, SPUREN, RADIUS, PAUSE, P, Leser, Ortung, Auto, Spiel, BleFunk, DemoFunk, BAHN, karteAusRunde, gleicheKarte, schluessel, mod};
+const K = {DIENST, MODELLE, SPUREN, RADIUS, PAUSE, P, Leser, Ortung, Auto, Spiel, BleFunk, DemoFunk, BAHN, akkuTief, akkuStufe, karteAusRunde, gleicheKarte, schluessel, mod};
 if (typeof module !== 'undefined') module.exports = K; else window.Kern = K;
 })();

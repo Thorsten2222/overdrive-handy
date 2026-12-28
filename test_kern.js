@@ -51,5 +51,8 @@ async function neu(n) {
   // Turnier: zwei Rennen, Punkte nach Platz, danach zählt nichts mehr dazu
   w = await neu(3); s = w.s; s.turnierStart(2); for (let k = 1; k <= 2; k++) { assert(s.starten({demo1: 'leicht', demo2: 'schwer', demo3: 'mittel'}, 1, 'rennen')); await w.lauf(() => s.phase === 'ergebnis', 260, 'Turnierrennen'); assert(s.turnier.nr === k && s.turnierFertig === (k === 2)); assert.equal(s.turnier.stand.reduce((n, q) => n + q.punkte, 0), 10 * k); assert.equal(s.turnier.stand.reduce((n, q) => n + q.siege, 0), k); await w.lauf(null, 1); }
   s.werten(); assert(s.turnier.nr === 2 && s.turnier.stand.every((q, i, l) => !i || l[i - 1].punkte >= q.punkte)); s.turnierStart(0); assert(!s.turnier); console.log('Turnier ok');
+  // Akku: Warnung unter 3,6 V, erst ab 3,7 V wieder weg; Abriss wird einmal gemeldet, gewolltes Trennen nicht
+  w = await neu(1); s = w.s; { const a = s.autos[0], mv = v => a.empfang(new Uint8Array([3, 0x1B, v & 255, v >> 8])); let n = 0; a.gewollt = true; a.abgerissen = () => n++; mv(3650); assert(!a.akkuTief); mv(3550); assert(a.akkuTief); mv(3650); assert(a.akkuTief); mv(3720); assert(!a.akkuTief);
+  a.funk.weg(); a.funk.weg(); assert.equal(n, 1); await w.lauf(() => a.da, 10, 'Wiederverbinden'); a.gewollt = false; a.funk.weg(); assert.equal(n, 1); console.log('Akku ok'); }
   console.log('ALLES OK'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

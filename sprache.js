@@ -31,6 +31,8 @@ const EN = Object.assign(Object.create(null), {
   'aktiv, ': 'active, ', 'lädt, ': 'loading, ', 'kein Ziel': 'no target', ' liegen': ' placed', ' liegt': ' placed',
   // Ton und Turnier
   'Ton': 'Sound', 'An': 'On', 'Ohne Motor': 'No engine', 'Aus': 'Off', 'Turnier': 'Tournament', 'Einzeln': 'Single', 'Turnier beenden': 'End tournament', 'Turnier: Rennen ': 'Tournament: race ', 'Turnier nach Rennen ': 'Tournament after race ', 'Endstand': 'Final standings', 'Nächstes Rennen': 'Next race', 'Du gewinnst das Turnier!': 'You win the tournament!', ' gewinnt das Turnier': ' wins the tournament', ' Punkte': ' points',
+  // Akku und Easy-Modus
+  'Akku schwach': 'Battery low', 'Akku schwach, bitte laden': 'Battery low, please charge', 'Verbindung heute abgerissen: ': 'Connection lost today: ', 'zuletzt ': 'last at ', 'Bedienung': 'Controls', 'Normal': 'Normal', 'Easy': 'Easy', 'Bremse': 'Brake',
   // Ergebnis
   'Auto': 'Car', 'du': 'you', 'Computer ': 'AI ', 'leicht': 'easy', 'mittel': 'medium', 'schwer': 'hard', 'Du gewinnst!': 'You win!', ' gewinnt': ' wins', 'Rennen beendet': 'Race over', 'Leben': 'Lives', 'Zeit': 'Time', 'Abschüsse': 'Knockouts', 'Beste Runde': 'Best lap', 'nicht im Ziel': 'not finished', 'Zur Garage': 'To garage',
   // Mehrere Handys
