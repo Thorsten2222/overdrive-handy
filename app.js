@@ -177,8 +177,8 @@ function konfetti() { $('konfetti').replaceChildren(...Array.from({length: 46}, 
 let taktum = performance.now();
 setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - taktum) / 1000); taktum = n; if (demo) for (let r = dt; r > 0; r -= .02) for (const d of demos) d.schritt(Math.min(r, .02)); s.takt(); if (netz) netz.takt(); mehrspieler(); if (seite === 'garage') garage(); }, 40);
 function bild(t) { const dt = Math.min(.1, (t - vorher) / 1000); vorher = t; requestAnimationFrame(bild); if (seite === 'fahrt') { fahrt(t, dt); klangbild(); } else Ton.motor(null); }
-// Motor des eigenen Autos nach gemessenem Tempo, kurzes Zischen beim Spurwechsel
-let spurAlt = null; function klangbild() { const a = s.ich; if (!a || !a.da) { spurAlt = null; Ton.motor(null); return; } const v = a.ort.i === null || !a.ort.v ? a.soll : a.ort.v; Ton.motor(v / 1200, s.gas, a.modell > 14 && a.modell < 18); if (spurAlt !== null && spurAlt[0] === a && spurAlt[1] !== a.zielSpur && v) Ton.spiel('spur'); spurAlt = [a, a.zielSpur]; }
+// Motor des eigenen Autos nach gemessenem Tempo
+function klangbild() { const a = s.ich; if (!a || !a.da) { Ton.motor(null); return; } const v = a.ort.i === null || !a.ort.v ? a.soll : a.ort.v; Ton.motor(v / 1200, s.gas, a.modell > 14 && a.modell < 18); }
 // --- Weitere Handys ---
 let wunsch = null, gstand = '';
 $('name').value = lies('name', ''); $('name').onchange = () => { const n = $('name').value.trim(); merk('name', n); if (gastCode) { s.name = n; s.sag('name', n); } else s.ego.name = n || T('Gastgeber'); };

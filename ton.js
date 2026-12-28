@@ -16,21 +16,21 @@ const los = () => { if (stufe === 'aus') return null; try {
     braun = puffer(2, (d, n) => { let y = 0; for (let i = 0; i < n; i++) { y = y * .985 + (random() * 2 - 1) * .17; d[i] = y; } });
     // Waffen: Verzerrer erzeugt Obertöne, damit tiefe Schläge auch aus kleinen Lautsprechern drücken; dazu Hallenhall
     druck = regler(1); const nach = regler(.8); kette(druck, filter('highpass', 45, .7), kurve(2.6), filter('peaking', 230, .8, 4), filter('peaking', 1400, .7, 3), nach, summe); hall = c.createConvolver(); hall.buffer = puffer(1.5, (d, n) => { let y = 0; for (let i = 0; i < n; i++) { const t = i / n; y += (random() * 2 - 1 - y) * (.6 - .5 * t); d[i] = y * (1 - t) ** 3.2; } }); kette(nach, hall, regler(.32), summe);
-    setTimeout(() => { schleifen = [[950, 14], [2300, 26], [4600, 44]].map(([u, z]) => ({u, b: v8(u, z)})); }, 0);
+    setTimeout(() => { schleifen = [[950, 14, 1], [2300, 26, .3], [4600, 44, .12]].map(([u, z, rau]) => ({u, b: v8(u, z, rau)})); }, 0);
   }
   if (c.state !== 'running') c.resume(); return c; } catch { return null; } };
 
 /* Ein Stück V8-Lauf bei fester Drehzahl, nahtlos als Schleife. Kreuzkurbelwelle: Die acht Zündungen kommen gleichmäßig, verteilen sich
    aber ungleichmäßig auf die beiden Auspuffseiten (L R R L R L L R). Das ergibt das typische Blubbern. */
-function v8(umin, zyklen) {
-  const sr = c.sampleRate, n = round(120 / umin * zyklen * sr), seiten = [new Float32Array(n), new Float32Array(n)], folge = [0, 1, 1, 0, 1, 0, 0, 1], eigen = folge.map(() => .82 + random() * .36), lang = floor(sr * min(.05, 60 / umin * 1.1));
+function v8(umin, zyklen, rau) {   // rau: 1 blubbert (Leerlauf), kleine Werte laufen glatt, sonst rumpelt es beim Fahren
+  const sr = c.sampleRate, n = round(120 / umin * zyklen * sr), seiten = [new Float32Array(n), new Float32Array(n)], folge = [0, 1, 1, 0, 1, 0, 0, 1], eigen = folge.map(() => 1 + (random() - .5) * .36 * rau), lang = floor(sr * min(.05, 60 / umin * 1.1));
   for (let z = 0; z < zyklen * 8; z++) {
-    const ab = round((z + (random() - .5) * .07) / (zyklen * 8) * n), stark = eigen[z % 8] * (.88 + random() * .24), ziel = seiten[folge[z % 8]], ton = 74 + eigen[z % 8] * 22; let r = 0;
-    for (let i = 0; i < lang; i++) { const t = i / sr; r += ((random() * 2 - 1) - r) * .35; ziel[(ab + i + n) % n] += stark * ((1 - exp(-t * 2600)) * exp(-t * 105) * 1.5 - exp(-t * 48) * .52 + sin(2 * PI * ton * t) * exp(-t * 62) * .8 + r * exp(-t * 150) * .75); }
+    const ab = round((z + (random() - .5) * .07 * rau) / (zyklen * 8) * n), stark = eigen[z % 8] * (1 + (random() - .5) * .24 * rau), ziel = seiten[folge[z % 8]], ton = 74 + eigen[z % 8] * 22; let r = 0;
+    for (let i = 0; i < lang; i++) { const t = i / sr; r += ((random() * 2 - 1) - r) * .35; ziel[(ab + i + n) % n] += stark * ((1 - exp(-t * 2600)) * exp(-t * 105) * 1.5 - exp(-t * 48) * .52 + sin(2 * PI * ton * t) * exp(-t * 62) * .8 + r * exp(-t * 150) * (.3 + .45 * rau)); }
   }
   // Rohre: Rücklauf der Druckwelle, je Seite andere Länge; zweimal durchlaufen, damit die Naht stimmt
   const b = c.createBuffer(1, n, sr), aus = b.getChannelData(0); let spitze = 0;
-  for (const [k, ms, anteil] of [[0, 5.9, 1], [1, 7.3, .6]]) { const x = seiten[k], y = new Float32Array(n), v = round(ms / 1000 * sr); let tief = 0; for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { tief += (y[(i - v + n) % n] - tief) * .42; y[i] = x[i] - tief * .56; } for (let i = 0; i < n; i++) aus[i] += y[i] * anteil; }
+  for (const [k, ms, anteil] of [[0, 5.9, 1], [1, 5.9 + 1.4 * rau, 1 - .4 * rau]]) { const x = seiten[k], y = new Float32Array(n), v = round(ms / 1000 * sr); let tief = 0; for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { tief += (y[(i - v + n) % n] - tief) * .42; y[i] = x[i] - tief * .56; } for (let i = 0; i < n; i++) aus[i] += y[i] * anteil; }
   let mittel = 0; for (const q of aus) mittel += q / n; for (let i = 0; i < n; i++) spitze = max(spitze, Math.abs(aus[i] -= mittel)); for (let i = 0; i < n; i++) aus[i] = tanh(aus[i] / spitze * 2.4) * .8; return b;
 }
 
@@ -54,7 +54,6 @@ const EFFEKT = {
   block: () => { ducken(.5, .2); wumms(90, .8, .3); metall(311, .26, .75); klang(1500, 180, .28, .22, 'sawtooth'); zisch(1200, 4200, .22, .4, 'bandpass', 2); },
   schild: () => { ducken(.6, .3); for (const f of [82, 83.1, 123, 165]) klang(f, f * 2, .75, .28, 'sawtooth', 0, druck, .22); wumms(60, .7, .4, .3); zisch(250, 3800, .7, .35, 'bandpass', 2.5, 0, druck, .3); metall(440, .06, .9, .32); },
   mine: () => { ducken(.6, .12); wumms(95, .8, .14); metall(415, .16, .16); zisch(2600, 600, .07, .8, 'bandpass', 1.2); wumms(120, .6, .1, .13); metall(620, .12, .1, .13); klang(294, 294, .09, .22, 'square', .3); klang(294, 294, .09, .22, 'square', .44); },
-  spur: () => { zisch(1500, 750, .24, .22, 'bandpass', 4, 0, summe, .05); zisch(500, 260, .24, .3, 'bandpass', 1, 0, summe, .05); },
   rekord: () => [392, 494, 659].forEach((f, i) => { klang(f, f, .4, .16, 'sawtooth', i * .12); klang(f / 2, f / 2, .4, .2, 'triangle', i * .12); }),
   sieg: () => { [[196, 294, 392], [220, 330, 440], [247, 370, 494], [294, 440, 587, 740]].forEach((a, i) => { for (const f of a) klang(f, f, i === 3 ? 1.5 : .24, .14, 'sawtooth', i * .17); wumms(70, i === 3 ? 1 : .6, i === 3 ? .6 : .2, i * .17); }); },
   ende: () => [[196, 294], [175, 262], [147, 220]].forEach((a, i) => { for (const f of a) klang(f, f, i === 2 ? .9 : .3, .16, 'sawtooth', i * .24); }),
@@ -63,8 +62,8 @@ const EFFEKT = {
 const knattern = n => { for (let i = 0, t = .05; i < n; i++, t += .045 + random() * .11) { const l = .45 + random() * .5; wumms(82 + random() * 30, l, .1, t); zisch(3800, 260, .08, l, 'lowpass', .8, t); } };
 
 function motorAn() {
-  const ein = regler(1), tief = filter('lowpass', 900, .8), laut = regler(0), duck = regler(1), lagen = schleifen.map(({u, b}) => { const s = c.createBufferSource(), g = regler(0); s.buffer = b; s.loop = true; kette(s, g, ein); s.start(0, random() * b.duration); return {u, s, g}; });
-  kette(ein, filter('highpass', 85, .8), regler(1.5), kurve(3.2), filter('highpass', 60, .7), filter('peaking', 150, .9, 2), filter('peaking', 310, .8, 6), filter('peaking', 900, .9, 3), tief, laut, duck, summe); return {lagen, tief, laut, duck, bis: 0};
+  const ein = regler(1), tief = filter('lowpass', 900, .8), sauber = filter('highpass', 60, .7), laut = regler(0), duck = regler(1), lagen = schleifen.map(({u, b}) => { const s = c.createBufferSource(), g = regler(0); s.buffer = b; s.loop = true; kette(s, g, ein); s.start(0, random() * b.duration); return {u, s, g}; });
+  kette(ein, filter('highpass', 85, .8), regler(1.5), kurve(3.2), filter('highpass', 60, .7), filter('peaking', 150, .9, 2), filter('peaking', 310, .8, 6), filter('peaking', 900, .9, 3), sauber, tief, laut, duck, summe); return {lagen, tief, sauber, laut, duck, bis: 0};
 }
 const motorAus = () => { if (!motor) return; const m = motor, t = c.currentTime; motor = null; dreh = gang = gasAlt = 0; m.laut.gain.setTargetAtTime(0, t, .07); for (const q of m.lagen) q.s.stop(t + .5); };
 const SCHALT = [0, .2, .38, .56, .76, 1.05];   // Tempo, bei dem der nächste Gang kommt
@@ -83,6 +82,7 @@ window.Ton = {
     dreh = dreh ? dreh + (soll - dreh) * (1 - exp(-dt / (soll > dreh ? .13 : .2))) : soll; if (gasAlt > .45 && gas < .05 && dreh > 2600) knattern(3 + floor(random() * 4)); gasAlt += (gas - gasAlt) * (gas > gasAlt ? min(1, dt * 12) : 1);
     const u = dreh * (lkw ? .62 : 1) * (1 + .006 * sin(t * 9) * (dreh < 1200 ? 3 : 1)), L = m.lagen; let i = 0; while (i < L.length - 2 && u > L[i + 1].u) i++; const k = min(1, max(0, Math.log(u / L[i].u) / Math.log(L[i + 1].u / L[i].u)));
     L.forEach((q, j) => { q.s.playbackRate.setTargetAtTime(u / q.u, t, .02); q.g.gain.setTargetAtTime(j === i ? Math.cos(k * PI / 2) : j === i + 1 ? sin(k * PI / 2) : 0, t, .03); });
+    m.sauber.frequency.setTargetAtTime(max(60, u / 60 * 1.7), t, .05);   // alles deutlich unter dem Zündton ist nur Rumpeln
     m.tief.frequency.setTargetAtTime(650 + gas * 2300 + dreh * .22, t, .05); m.laut.gain.setTargetAtTime(t < m.bis ? .05 : .085 + gas * .075 + min(.04, dreh / 125000), t, t < m.bis ? .012 : .05);
   },
 };
