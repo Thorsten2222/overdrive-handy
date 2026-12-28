@@ -1,6 +1,6 @@
 # Overdrive fürs Handy
 
-Mit dieser App steuerst du Anki-Overdrive-Autos direkt vom Handy: frei fahren, Rennen gegen den Computer oder Freunde und Kämpfe mit Waffen. Sie läuft im Browser und spricht per Bluetooth mit den Autos. Du brauchst keinen PC, kein Konto und nichts aus dem App Store außer auf dem iPhone den Browser Bluefy.
+Mit dieser App steuerst du Anki-Overdrive-Autos direkt vom Handy: frei fahren, Rennen gegen den Computer oder Freunde und Kämpfe mit Waffen. Sie läuft im Browser und spricht per Bluetooth mit den Autos. Die Oberfläche gibt es auf Deutsch und Englisch. Du brauchst keinen PC, kein Konto und nichts aus dem App Store außer auf dem iPhone den Browser Bluefy.
 
 **App öffnen: https://thorsten2222.github.io/overdrive-handy/**
 
@@ -38,6 +38,8 @@ Ohne Autos kannst du die App trotzdem ansehen: „Ohne Autos ausprobieren“ sta
 - durch Kippen des Handys
 
 Beim freien Fahren kann das Auto außerdem wenden und das Licht wechseln. Die Gasseite lässt sich für Linkshänder tauschen, und die App funktioniert hoch und quer.
+
+**Sprache:** Die App richtet sich nach der Sprache deines Handys. In der Garage kannst du zwischen Deutsch und Englisch wechseln. Mitspieler wählen ihre Sprache auf dem eigenen Handy selbst.
 
 ## Rennen
 
@@ -96,6 +98,7 @@ Reines HTML und JavaScript ohne Bauschritt. Die Seite lässt sich auf jedem Webs
 | `index.html`, `app.js` | Oberfläche |
 | `kern.js` | Bluetooth, Streckenerkennung, Rennregeln, Waffen und Computergegner |
 | `netz.js` | Verbindung zu weiteren Handys |
+| `sprache.js` | Englische Übersetzung und Sprachwahl |
 | `autos.js`, `autofotos.js` | Zeichnungen und Bilder der Autos |
 | `test_kern.js` | Tests mit simulierten Autos, Aufruf: `node test_kern.js` |
 
@@ -111,4 +114,4 @@ Privates Bastelprojekt, nicht mit Anki oder Digital Dream Labs verbunden. Die Au
 - **Android:** open the app in Chrome
 - **Start here:** https://thorsten2222.github.io/overdrive-handy/
 
-The app itself is in German. This is a private hobby project, not affiliated with Anki or Digital Dream Labs.
+The app is available in English and German. It follows your phone's language, and you can switch in the garage. This is a private hobby project, not affiliated with Anki or Digital Dream Labs.

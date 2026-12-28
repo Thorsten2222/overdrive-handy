@@ -19,7 +19,7 @@ class Gastgeber {
     const m = v.metadata || {}, id = text(m.id, 40);
     for (const g of [...this.s.gaeste]) if (g.id === id) { this.weg(g); g.v.close(); }  // dasselbe Handy nach Neuladen
     if (this.s.gaeste.length >= MAX_GAESTE) { v.on('open', () => v.close()); return; }
-    const g = {id, name: text(m.name, 16).trim() || 'Gast', v, a: null, gas: 0, treibt: false, zuletzt: this.s.jetzt(), karte: undefined};
+    const g = {id, name: text(m.name, 16).trim() || T('Gast'), v, a: null, gas: 0, treibt: false, zuletzt: this.s.jetzt(), karte: undefined};
     v.on('open', () => { if (!this.s.gaeste.includes(g)) this.s.gaeste.push(g); this.zurueckgeben(g); });
     v.on('data', d => { try { this.befehl(g, d); } catch {} });
     v.on('close', () => this.weg(g)); v.on('error', () => this.weg(g));
@@ -35,7 +35,7 @@ class Gastgeber {
     if (d.w === 'gas') g.gas = Math.max(0, Math.min(1, zahl(d.x)));
     else if (d.w === 'waehlen') { const n = s.autos.find(q => q.id === d.x); if (n && n.da && !s.aktiv && !s.fahrerVon(n)) { s.loslassen(g); s.waehlen(n, g); } }
     else if (d.w === 'los') s.loslassen(g);
-    else if (d.w === 'name') g.name = text(d.x, 16).trim() || 'Gast';
+    else if (d.w === 'name') g.name = text(d.x, 16).trim() || T('Gast');
     else if (!a) return;
     else if (d.w === 'lenk') s.lenken(d.x > 0 ? 1 : -1, a);
     else if (d.w === 'spur') s.spurWahl(Math.round(zahl(d.x)), a);
