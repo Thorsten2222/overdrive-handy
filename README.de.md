@@ -4,7 +4,7 @@
 
 Mit dieser App steuerst du Anki-Overdrive-Autos direkt vom Handy: frei fahren, Rennen gegen den Computer oder Freunde und Kämpfe mit Waffen. Sie läuft im Browser und spricht per Bluetooth mit den Autos. Die Oberfläche gibt es auf Deutsch und Englisch. Du brauchst keinen PC, kein Konto und nichts aus dem App Store außer auf dem iPhone den Browser Bluefy.
 
-**App öffnen: https://thorsten2222.github.io/overdrive-handy/**
+**App öffnen: https://thorsten2222.github.io/overdrive-mobile/**
 
 <p>
 <img src="bilder/garage.webp" width="24%" alt="Garage mit drei Autos">

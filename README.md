@@ -4,7 +4,7 @@
 
 **Anki Overdrive controller for your phone, as a browser app.** Drive your Anki Overdrive cars straight from your phone: free driving, races against the computer or friends, and battles with weapons. The app runs in the browser and talks to the cars over Bluetooth Low Energy (Web Bluetooth). It is available in English and German. You need no PC and no account, and nothing from an app store except the Bluefy browser on iPhone.
 
-**Open the app: https://thorsten2222.github.io/overdrive-handy/**
+**Open the app: https://thorsten2222.github.io/overdrive-mobile/**
 
 <p>
 <img src="bilder/en/garage.webp" width="24%" alt="Garage with three cars">
