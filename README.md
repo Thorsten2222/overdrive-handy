@@ -102,3 +102,13 @@ Reines HTML und JavaScript ohne Bauschritt. Die Seite lässt sich auf jedem Webs
 ## Hinweise
 
 Privates Bastelprojekt, nicht mit Anki oder Digital Dream Labs verbunden. Die Autobilder sind eigene Entwürfe. Das Funkprotokoll folgt dem offenen [drive-sdk](https://github.com/anki/drive-sdk) (Apache 2.0). Lizenzen der mitgelieferten Bibliotheken: [`lib/LIZENZEN.txt`](lib/LIZENZEN.txt).
+
+## English summary
+
+**Anki Overdrive controller for your phone, as a browser app.** Drive your Anki Overdrive cars over Bluetooth Low Energy (Web Bluetooth): free driving, races, weapons, battle mode and computer opponents. No PC, no account and no app store download of its own. More players can join from their own phones by scanning a QR code.
+
+- **iPhone:** open the app in the free Bluefy browser (Safari has no Web Bluetooth)
+- **Android:** open the app in Chrome
+- **Start here:** https://thorsten2222.github.io/overdrive-handy/
+
+The app itself is in German. This is a private hobby project, not affiliated with Anki or Digital Dream Labs.
