@@ -107,7 +107,7 @@ Reines HTML und JavaScript ohne Bauschritt. Die Seite lässt sich auf jedem Webs
 | `kern.js` | Bluetooth, Streckenerkennung, Rennregeln, Waffen und Computergegner |
 | `netz.js` | Verbindung zu weiteren Handys |
 | `sprache.js` | Englische Übersetzung und Sprachwahl |
-| `ton.js` | Geräusche, im Browser erzeugt |
+| `ton.js` | Geräusche: V8-Motor, Waffen, Ampel; im Browser berechnet |
 | `autos.js`, `autofotos.js` | Zeichnungen und Bilder der Autos |
 | `test_kern.js` | Tests mit simulierten Autos, Aufruf: `node test_kern.js` |
 
