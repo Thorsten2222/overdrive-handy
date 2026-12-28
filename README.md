@@ -1,130 +1,118 @@
-# Overdrive fürs Handy
+# Overdrive for your phone
 
-Mit dieser App steuerst du Anki-Overdrive-Autos direkt vom Handy: frei fahren, Rennen gegen den Computer oder Freunde und Kämpfe mit Waffen. Sie läuft im Browser und spricht per Bluetooth mit den Autos. Die Oberfläche gibt es auf Deutsch und Englisch. Du brauchst keinen PC, kein Konto und nichts aus dem App Store außer auf dem iPhone den Browser Bluefy.
+**English** | [Deutsch](README.de.md)
 
-**App öffnen: https://thorsten2222.github.io/overdrive-handy/**
+**Anki Overdrive controller for your phone, as a browser app.** Drive your Anki Overdrive cars straight from your phone: free driving, races against the computer or friends, and battles with weapons. The app runs in the browser and talks to the cars over Bluetooth Low Energy (Web Bluetooth). It is available in English and German. You need no PC and no account, and nothing from an app store except the Bluefy browser on iPhone.
+
+**Open the app: https://thorsten2222.github.io/overdrive-handy/**
 
 <p>
-<img src="bilder/garage.webp" width="24%" alt="Garage mit drei Autos">
-<img src="bilder/setup.webp" width="24%" alt="Neues Rennen einstellen">
-<img src="bilder/fahrt.webp" width="24%" alt="Fahrt mit Streckenkarte, Gas und Waffen">
-<img src="bilder/ende.webp" width="24%" alt="Siegerpodest">
+<img src="bilder/en/garage.webp" width="24%" alt="Garage with three cars">
+<img src="bilder/en/setup.webp" width="24%" alt="Setting up a new race">
+<img src="bilder/en/fahrt.webp" width="24%" alt="Driving with track map, throttle and weapons">
+<img src="bilder/en/ende.webp" width="24%" alt="Winners' podium">
 </p>
 
-## Was du brauchst
+## What you need
 
-- Anki-Overdrive-Autos und Bahnteile, die einen geschlossenen Rundkurs ergeben
-- **iPhone:** den kostenlosen Browser Bluefy, denn Safari kann kein Bluetooth
+- Anki Overdrive cars and track pieces that form a closed circuit
+- **iPhone:** the free Bluefy browser, because Safari does not support Bluetooth
 - **Android:** Chrome
 
-Ohne Autos kannst du die App trotzdem ansehen: „Ohne Autos ausprobieren“ startet drei simulierte Autos.
+No cars at hand? You can still have a look: "Try without cars" starts three simulated cars.
 
-## So geht es los
+## Getting started
 
-1. Auto einschalten und auf die Bahn stellen. Es darf mit keinem anderen Gerät verbunden sein.
-2. Auf „Auto verbinden“ tippen und das Auto in der Liste auswählen.
-3. Beim ersten Mal Modell und Farbe einstellen. Das Auto blinkt dabei, damit du es erkennst. Die App merkt sich die Angaben.
-4. Das Auto antippen und losfahren oder auf „Rennen“ tippen.
+1. Switch on a car and put it on the track. It must not be connected to any other device.
+2. Tap "Connect car" and pick the car from the list.
+3. The first time, set its model and colour. The car flashes so you can tell which one it is. The app remembers your choice.
+4. Tap the car and drive off, or tap "Race".
 
-## Fahren
+## Driving
 
-**Gas:** Finger auf den großen Balken legen und halten, weiter oben ist schneller. Lässt du los, bleibt das Auto stehen. Das Höchsttempo stellst du in der Garage ein.
+**Throttle:** Put your finger on the large bar and hold it; higher up is faster. When you let go, the car stops. You set the top speed in the garage.
 
-**Lenken:** Die Bahn hat vier Spuren. Du wechselst sie auf eine von vier Arten:
+**Steering:** The track has four lanes. You change lanes in one of four ways:
 
-- mit den Pfeilen links und rechts
-- durch Wischen
-- durch Antippen der gewünschten Spur
-- durch Kippen des Handys
+- with the left and right arrows
+- by swiping
+- by tapping the lane you want
+- by tilting the phone
 
-Beim freien Fahren kann das Auto außerdem wenden und das Licht wechseln. Die Gasseite lässt sich für Linkshänder tauschen, und die App funktioniert hoch und quer.
+In free driving, the car can also make a U-turn and change its lights. Left-handed drivers can swap the throttle side, and the app works in portrait and landscape.
 
-**Ton:** Motor, Ampel und Waffen sind zu hören. In der Garage schaltest du den Motor oder den ganzen Ton aus. Bleibt ein iPhone stumm, prüfe den Stummschalter an der Seite.
+**Sound:** You hear the engine, the start lights and the weapons. In the garage you can switch off the engine or all sound. If an iPhone stays silent, check the mute switch on its side.
 
-**Sprache:** Die App richtet sich nach der Sprache deines Handys. In der Garage kannst du zwischen Deutsch und Englisch wechseln. Mitspieler wählen ihre Sprache auf dem eigenen Handy selbst.
+**Language:** The app follows your phone's language. You can switch between English and German in the garage. Other players choose their language on their own phones.
 
-## Rennen
+## Races
 
-Bis zu vier Autos treten an, eins je Spur. Für jedes legst du fest, ob du selbst, ein Mitspieler oder der Computer fährt (leicht, mittel oder schwer).
+Up to four cars compete, one per lane. For each car you decide whether you, another player or the computer drives it (easy, medium or hard).
 
-| Spielart | Ziel |
+| Mode | Goal |
 |---|---|
-| Rennen | Wer zuerst alle Runden schafft, gewinnt (3, 5, 10 oder 20 Runden) |
-| Mit Waffen | Wie Rennen, aber Treffer bremsen |
-| Kampf | Jeder hat drei Leben, wer übrig bleibt, gewinnt |
+| Race | First to finish all laps wins (3, 5, 10 or 20 laps) |
+| With weapons | Like a race, but hits slow you down |
+| Battle | Everyone has three lives, last one standing wins |
 
-**Turnier:** Fahrt 3, 5 oder 7 Rennen hintereinander. Je Rennen gibt es 5, 3, 2 und 1 Punkte für die Plätze eins bis vier, wer nicht ins Ziel kommt, geht leer aus. Nach jedem Rennen siehst du den Zwischenstand, am Ende den Gesamtsieger.
+**Tournament:** Drive 3, 5 or 7 races in a row. Each race gives 5, 3, 2 and 1 points for places one to four; cars that do not finish get none. You see the standings after each race and the overall winner at the end.
 
-Kennt die App die Strecke noch nicht, fahren die Autos zuerst ein bis zwei Runden allein und lesen sie ein. Danach fahren sie selbst zum Start, und die Ampel zählt herunter. Hast du umgebaut, wählst du „Strecke neu einlesen und starten“.
+If the app does not know the track yet, the cars first drive one or two laps on their own to scan it. Then they drive to the start by themselves and the lights count down. If you have rebuilt the track, choose "Scan track again and start".
 
-## Waffen
+## Weapons
 
-| Waffe | Wirkung | Schaden | Nachladen |
+| Weapon | Effect | Damage | Reload |
 |---|---|---|---|
-| Blaster | trifft das nächste Auto kurz vor dir auf derselben Spur | 20 | 1 s |
-| Mine | bleibt hinter dir auf deiner Spur liegen, 30 Sekunden lang, höchstens drei gleichzeitig | 35 | 4 s |
-| Schild | wehrt drei Sekunden lang alle Treffer ab | – | 10 s |
+| Blaster | hits the next car just ahead of you in the same lane | 20 | 1 s |
+| Mine | stays behind you in your lane for 30 seconds, three at most | 35 | 4 s |
+| Shield | blocks all hits for three seconds | – | 10 s |
 
-Jedes Auto hat 100 Kraft. Ein Treffer bremst kurz. Bei null rollst du drei Sekunden langsam weiter und bist danach wieder voll da, im Kampf kostet das ein Leben. Vorsicht: Auch deine eigenen Minen können dich treffen.
+Every car has 100 health. A hit slows you down briefly. At zero you roll slowly for three seconds and are then back at full health; in a battle this costs a life. Careful: your own mines can hit you too.
 
-Die Knöpfe zeigen, was gerade geht: Der Blaster leuchtet gelb und nennt das Auto, das du triffst. Die Mine zeigt, wie lange sie lädt, der Schild seine Restzeit.
+The buttons show what is possible right now: the Blaster glows yellow and names the car you will hit. The Mine shows how long it needs to reload, the Shield how long it stays active.
 
-## Mit mehreren Handys
+## Playing with several phones
 
-1. Das erste Handy verbindet die Autos und tippt auf „Zweites Handy: QR-Code zeigen“.
-2. Die anderen scannen den Code mit der Kamera. Dort genügt Safari oder Chrome, Bluefy ist nicht nötig.
-3. Jeder wählt sein Auto.
+1. The first phone connects the cars and taps "Second phone: show QR code".
+2. The others scan the code with their camera. Safari or Chrome is enough there, Bluefy is not needed.
+3. Everyone chooses a car.
 
-Bis zu vier weitere Handys können dazukommen. Das erste Handy steuert alle Autos, deshalb muss es eingeschaltet und auf der Seite bleiben. Alle Handys brauchen Internet. Steigt jemand mitten im Rennen aus, übernimmt der Computer das Auto.
+Up to four more phones can join. The first phone controls all the cars, so it must stay switched on and on the page. All phones need internet access. If someone leaves in the middle of a race, the computer takes over their car.
 
-## Bestzeiten
+## Best times
 
-Die App merkt sich je Strecke die zehn schnellsten Runden, getrennt nach Fahrer und Auto. Computergegner zählen nicht mit.
+For each track, the app remembers the ten fastest laps, listed by driver and car. Computer opponents do not count.
 
-## Wenn etwas nicht klappt
+## Troubleshooting
 
-- **Auto erscheint nicht in der Liste:** Ist es eingeschaltet und geladen? Ist es noch mit einem anderen Handy oder PC verbunden?
-- **„Dieser Browser kann die Autos nicht ansteuern“:** Auf dem iPhone Bluefy statt Safari nehmen, auf Android Chrome.
-- **Strecke wird nicht erkannt:** Prüfen, ob alle Teile fest stecken und der Kurs geschlossen ist, dann neu einlesen.
-- **Autos halten an, wenn du die App wechselst:** Das ist Absicht, damit kein Auto unbeaufsichtigt weiterfährt.
-- **Neue Fassung erscheint nicht:** Seite neu laden. Die Nummer steht in der Garage ganz unten.
+- **A car does not appear in the list:** Is it switched on and charged? Is it still connected to another phone or a PC?
+- **"This browser cannot control the cars":** Use Bluefy instead of Safari on iPhone, and Chrome on Android.
+- **The track is not recognised:** Check that all pieces are firmly connected and the circuit is closed, then scan it again.
+- **The cars stop when you switch apps:** This is intentional, so that no car keeps driving unattended.
+- **A new version does not show up:** Reload the page. The version number is at the very bottom of the garage.
 
-## Datenschutz
+## Privacy
 
-Die App hat kein Konto, keine Werbung und keine Besucherzählung. Name, Autos, Strecke, Bestzeiten, Einstellungen und eine zufällige Kennung bleiben im Speicher deines Browsers.
+The app has no account, no ads and no visitor tracking. Your name, cars, track, best times, settings and a random ID stay in your browser's storage.
 
-Die Seite liegt bei GitHub Pages. GitHub sieht beim Aufruf wie jeder Webserver deine IP-Adresse.
+The page is hosted on GitHub Pages. Like any web server, GitHub sees your IP address when you open it.
 
-Nur beim Fahren mit mehreren Handys: Damit sich die Handys finden, gehen IP-Adressen an den Vermittlungsdienst [PeerJS](https://peerjs.com) und einen Google-Server. Auch die Mitspieler können deine IP-Adresse technisch sehen. Untereinander tauschen die Handys Namen, Kennung, Rennstand und Bestzeiten aus.
+Only when driving with several phones: so that the phones can find each other, IP addresses go to the [PeerJS](https://peerjs.com) pairing service and a Google server. Other players can technically see your IP address too. The phones share names, IDs, race status and best times with each other.
 
-## Technik
+## Technical details
 
-Reines HTML und JavaScript ohne Bauschritt. Die Seite lässt sich auf jedem Webserver mit HTTPS ablegen.
+Plain HTML and JavaScript with no build step. You can host the page on any web server with HTTPS. The code comments are in German.
 
-| Datei | Inhalt |
+| File | Contents |
 |---|---|
-| `index.html`, `app.js` | Oberfläche |
-| `kern.js` | Bluetooth, Streckenerkennung, Rennregeln, Waffen und Computergegner |
-| `netz.js` | Verbindung zu weiteren Handys |
-| `sprache.js` | Englische Übersetzung und Sprachwahl |
-| `ton.js` | Geräusche: V8-Motor, Waffen, Ampel; im Browser berechnet |
-| `autos.js`, `autofotos.js` | Zeichnungen und Bilder der Autos |
-| `test_kern.js` | Tests mit simulierten Autos, Aufruf: `node test_kern.js` |
+| `index.html`, `app.js` | User interface |
+| `kern.js` | Bluetooth, track scanning, race rules, weapons and computer opponents |
+| `netz.js` | Connection to other phones |
+| `sprache.js` | English translation and language selection |
+| `ton.js` | Sounds: V8 engine, weapons, start lights; generated in the browser |
+| `autos.js`, `autofotos.js` | Drawings and pictures of the cars |
+| `test_kern.js` | Tests with simulated cars, run with `node test_kern.js` |
 
-## Hinweise
+## Notes
 
-Privates Bastelprojekt, nicht mit Anki oder Digital Dream Labs verbunden. Die Autobilder sind eigene Entwürfe. Das Funkprotokoll folgt dem offenen [drive-sdk](https://github.com/anki/drive-sdk) (Apache 2.0). Lizenzen der mitgelieferten Bibliotheken: [`lib/LIZENZEN.txt`](lib/LIZENZEN.txt).
-
-## English summary
-
-**Anki Overdrive controller for your phone, as a browser app.** Drive your Anki Overdrive cars over Bluetooth Low Energy (Web Bluetooth): free driving, races, tournaments, weapons, battle mode, sound and computer opponents. No PC, no account and no app store download of its own. More players can join from their own phones by scanning a QR code.
-
-- **iPhone:** open the app in the free Bluefy browser (Safari has no Web Bluetooth)
-- **Android:** open the app in Chrome
-- **Start here:** https://thorsten2222.github.io/overdrive-handy/
-
-The app is available in English and German. It follows your phone's language, and you can switch in the garage.
-
-**Privacy:** The app has no account, no ads and no visitor tracking. Your name, cars, track, best times, settings and a random ID stay in your browser’s storage. The page is hosted on GitHub Pages. Like any web server, GitHub sees your IP address when you open it. Only when driving with several phones: so that the phones can find each other, IP addresses go to the PeerJS pairing service and a Google server. Other players can technically see your IP address too. The phones share names, IDs, race status and best times with each other.
-
-This is a private hobby project, not affiliated with Anki or Digital Dream Labs.
+This is a private hobby project, not affiliated with Anki or Digital Dream Labs. The car pictures are my own designs. The Bluetooth protocol follows the open [drive-sdk](https://github.com/anki/drive-sdk) (Apache 2.0). Licences of the bundled libraries: [`lib/LIZENZEN.txt`](lib/LIZENZEN.txt).
